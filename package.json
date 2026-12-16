@@ -1,0 +1,38 @@
+{
+  "name": "infinity-ae",
+  "version": "0.3.0",
+  "description": "Infinity A+ (Artificial Excellence) - an always-active discoverer and crafter that surveys its own problems, turns recorded human/AI thoughts into quintillions of testable designs, reasons deeper on them, simulates on 7 world-copies, verifies independently, and plans ordinary hardware within power/thermal limits.",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "infinity-ae": "cli.js"
+  },
+  "scripts": {
+    "start": "node cli.js survey",
+    "survey": "node cli.js survey",
+    "work": "node cli.js work",
+    "round": "node cli.js round",
+    "contribute": "node cli.js contribute",
+    "test": "node test/invariants.test.js && node test/taxonomy.test.js && node test/craft.test.js && node test/sim.test.js",
+    "docs": "node cli.js docs",
+    "craft": "node cli.js craft malaria 48 0",
+    "infra": "node cli.js infra budgets",
+    "simulate": "node cli.js simulate human-malaria 0 24"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "artificial-excellence",
+    "ae",
+    "think-tank",
+    "swarm",
+    "simulation",
+    "verification",
+    "discovery",
+    "curiosity",
+    "always-active",
+    "infinity"
+  ],
+  "license": "MIT"
+}

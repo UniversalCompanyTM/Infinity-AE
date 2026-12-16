@@ -1,0 +1,6 @@
+node_modules/
+evidence-*.svg
+*.log
+.env
+life_backup.txt
+test_env.mjs

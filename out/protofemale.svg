@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
+  <rect width="900" height="520" fill="#0b1120"/>
+  <text x="28" y="48" font-family="sans-serif" font-size="18" fill="#e2e8f0">Female human prototype</text>
+  <text x="28" y="66" font-family="sans-serif" font-size="12" fill="#475569">binomial: Homo sapiens</text>
+
+  <text x="28" y="98" font-family="sans-serif" font-size="12" fill="#38bdf8" font-weight="bold">TAXONOMIC RANK</text>
+  <text x="168" y="98" font-family="sans-serif">
+    <tspan x="168" dy="1.1em" font-size="13" fill="#cbd5e1">kingdom: Animalia</tspan>
+<tspan x="168" dy="1.1em" font-size="13" fill="#cbd5e1">phylum: Chordata</tspan>
+<tspan x="168" dy="1.1em" font-size="13" fill="#cbd5e1">class: Mammalia</tspan>
+<tspan x="168" dy="1.1em" font-size="13" fill="#cbd5e1">order: Primates</tspan>
+<tspan x="168" dy="1.1em" font-size="13" fill="#cbd5e1">family: Hominidae</tspan>
+<tspan x="168" dy="1.1em" font-size="13" fill="#cbd5e1">genus: Homo</tspan>
+  </text>
+
+  <text x="28" y="178" font-family="sans-serif" font-size="12" fill="#38bdf8" font-weight="bold">ORGAN SYSTEMS</text>
+  <g transform="translate(28, 198)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">cardiovascular</text>
+      </g>
+<g transform="translate(178, 198)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">respiratory</text>
+      </g>
+<g transform="translate(328, 198)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">digestive</text>
+      </g>
+<g transform="translate(478, 198)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">nervous</text>
+      </g>
+<g transform="translate(28, 232)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">endocrine</text>
+      </g>
+<g transform="translate(178, 232)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">immune/lymphatic</text>
+      </g>
+<g transform="translate(328, 232)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">urinary</text>
+      </g>
+<g transform="translate(478, 232)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">reproductive (male)</text>
+      </g>
+<g transform="translate(28, 266)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">reproductive (female)</text>
+      </g>
+<g transform="translate(178, 266)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">musculoskeletal</text>
+      </g>
+<g transform="translate(328, 266)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">integumentary</text>
+      </g>
+<g transform="translate(478, 266)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">sensory</text>
+      </g>
+<g transform="translate(28, 300)">
+        <rect width="140" height="26" rx="6" fill="#0f172a" stroke="#1e293b"/>
+        <text x="70" y="17" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="sans-serif">blood / hematopoietic</text>
+      </g>
+
+  <text x="668" y="98" font-family="sans-serif" font-size="12" fill="#38bdf8" font-weight="bold">CELL-LEVEL BUILD</text>
+  <text x="668" y="98" font-family="sans-serif">
+    <tspan x="668" dy="1.1em" font-size="12" fill="#64748b">• cell (40 trillion in adult; each with nucleus, organelles)</tspan>
+<tspan x="668" dy="1.1em" font-size="12" fill="#64748b">• tissues (4 basic types + organ-specific)</tspan>
+<tspan x="668" dy="1.1em" font-size="12" fill="#64748b">• organs (see organs tree)</tspan>
+<tspan x="668" dy="1.1em" font-size="12" fill="#64748b">• organ-systems (13)</tspan>
+<tspan x="668" dy="1.1em" font-size="12" fill="#64748b">• whole organism</tspan>
+  </text>
+
+  <text x="28" y="506" font-family="sans-serif" font-size="11" fill="#475569">∞ Æ — organism schematic (for simulation)</text>
+</svg>

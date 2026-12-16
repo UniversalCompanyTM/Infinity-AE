@@ -1,0 +1,22 @@
+# Official Infinity Æ Logo
+
+The user is providing the official logo file (the glowing blue/purple
+infinity-loop "∞ Æ" mark on a brushed-dark background).
+
+Drop the file into this directory, for example:
+
+    assets/logo-infinity-ae.png
+
+and reference it from any UI as:
+
+    import logo from "../assets/logo-infinity-ae.png";
+
+For now, this is the **placeholder slot**. Do not overwrite this file with
+the image itself.
+
+Notes for faithful reproduction (if a digital/SVG version is ever needed):
+- A wire-mesh infinity (lemniscate) loop, glowing cyan-to-violet gradient.
+- Brushed dark-metallic radial background, subtle concentric grain.
+- Wordmark: "Infinity Æ" in a light geometric sans, cyan→violet gradient,
+  soft drop shadow.
+- The Æ is the ligature A+umlaut.

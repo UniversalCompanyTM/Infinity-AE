@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="560" viewBox="0 0 920 560">
+<rect width="920" height="560" fill="#ffffff"/>
+<text x="28" y="34" font-size="20" font-weight="700" fill="#0f172a">Infinity Æ — Simulation Phase Evidence</text>
+<text x="28" y="56" font-size="12" fill="#475569">Human medicine — malaria radical cure and resistance-proof control · round 0 · PfATP4 · prospective ledger 3 pending / 0 scored</text>
+<text x="28" y="80" font-size="13" font-weight="600" fill="#0f172a">Funnel: only examined candidates are materialised</text>
+<text x="28" y="107" font-size="13" fill="#334155">pool</text>
+<rect x="160" y="92" width="310" height="20" rx="4" fill="#e2e8f0"/>
+<rect x="160" y="92" width="300" height="20" rx="4" fill="#0ea5e9"/>
+<text x="468" y="107" font-size="12" fill="#0f172a">23</text>
+<text x="28" y="143" font-size="13" fill="#334155">reaction pass</text>
+<rect x="160" y="128" width="310" height="20" rx="4" fill="#e2e8f0"/>
+<rect x="160" y="128" width="300" height="20" rx="4" fill="#0ea5e9"/>
+<text x="468" y="143" font-size="12" fill="#0f172a">23</text>
+<text x="28" y="179" font-size="13" fill="#334155">docked</text>
+<rect x="160" y="164" width="310" height="20" rx="4" fill="#e2e8f0"/>
+<rect x="160" y="164" width="183" height="20" rx="4" fill="#0ea5e9"/>
+<text x="351" y="179" font-size="12" fill="#0f172a">14</text>
+<text x="28" y="215" font-size="13" fill="#334155">MD</text>
+<rect x="160" y="200" width="310" height="20" rx="4" fill="#e2e8f0"/>
+<rect x="160" y="200" width="78" height="20" rx="4" fill="#0ea5e9"/>
+<text x="246" y="215" font-size="12" fill="#0f172a">6</text>
+<text x="28" y="251" font-size="13" fill="#334155">ADMET + PK/PD</text>
+<rect x="160" y="236" width="310" height="20" rx="4" fill="#e2e8f0"/>
+<rect x="160" y="236" width="78" height="20" rx="4" fill="#0ea5e9"/>
+<text x="246" y="251" font-size="12" fill="#0f172a">6</text>
+<text x="28" y="287" font-size="13" fill="#334155">virtual trial</text>
+<rect x="160" y="272" width="310" height="20" rx="4" fill="#e2e8f0"/>
+<rect x="160" y="272" width="39" height="20" rx="4" fill="#0ea5e9"/>
+<text x="207" y="287" font-size="12" fill="#0f172a">3</text>
+<text x="520" y="80" font-size="13" font-weight="600" fill="#0f172a">Phase 5 virtual trial — mean cure across 7 world-copies</text>
+<text x="520" y="110" font-size="12" fill="#334155">DN-scaffold-hop-r0-018</text>
+<rect x="520" y="116" width="280" height="12" rx="3" fill="#e2e8f0"/>
+<rect x="520" y="116" width="259" height="12" rx="3" fill="#16a34a"/>
+<text x="808" y="127" font-size="12" fill="#0f172a">92.6%</text>
+<text x="520" y="154" font-size="12" fill="#334155">Cipargamin (KAE609)</text>
+<rect x="520" y="160" width="280" height="12" rx="3" fill="#e2e8f0"/>
+<rect x="520" y="160" width="258" height="12" rx="3" fill="#f59e0b"/>
+<text x="808" y="171" font-size="12" fill="#0f172a">92.1%</text>
+<text x="520" y="198" font-size="12" fill="#334155">DN-scaffold-hop-r0-007</text>
+<rect x="520" y="204" width="280" height="12" rx="3" fill="#e2e8f0"/>
+<rect x="520" y="204" width="264" height="12" rx="3" fill="#16a34a"/>
+<text x="808" y="215" font-size="12" fill="#0f172a">94.4%</text>
+<line x1="28" y1="330" x2="892" y2="330" stroke="#cbd5e1"/>
+<text x="28" y="356" font-size="13" font-weight="600" fill="#0f172a">Best simulated candidate (requires wet-lab validation)</text>
+<text x="28" y="380" font-size="13" fill="#0f172a">DN-scaffold-hop-r0-018 — MPO 0.7641, virtual cure 92.6%, serious AE 1.07%, verdict pass</text>
+<text x="28" y="412" font-size="12" fill="#334155">Docking + MD: surrogate models (pluggable external engines). Hard limit: Simulation is an approximation of biology, not biology itself.</text>
+<text x="28" y="432" font-size="12" fill="#334155">Active learning: proposed next experiments — 3; human-in-the-loop approval required.</text>
+<text x="28" y="464" font-size="12" fill="#334155">Prospective predictions (pre-wet-lab):</text>
+<text x="40" y="486" font-size="11" fill="#475569">dn-r0-scaffold-hop-018-7obky5 — predicted cure 92.6% ± range 0.0437; status pending</text>
+<text x="40" y="503" font-size="11" fill="#475569">cipargamin — predicted cure 92.1% ± range 0.0687; status pending</text>
+<text x="40" y="520" font-size="11" fill="#475569">dn-r0-scaffold-hop-007-1jp4gfh — predicted cure 94.4% ± range 0.0437; status pending</text>
+</svg>
