@@ -453,6 +453,103 @@ Programmatic: `runUniversalCycle({ domain, round, problem, claims, oracleOutcome
 and `renderUniversalSvg(report)` from `src/universal/engine.js` (also exported
 from `src/index.js`, along with every layer and the adapter registry).
 
+## 8-stage Excellence Cycle (closed loop + release-gated dossier)
+
+The six-layer stack above remains the foundation. The complete closed-loop
+engine adds a control state machine, staged exit gates, negative-data reuse
+across cycles, external verification intake and a six-section dossier:
+
+`Frame -> Survey -> Craft -> Simulate -> Falsify -> Verify -> Learn -> Report`
+
+| Stage | Module | What it must do before the next stage |
+| --- | --- | --- |
+| **Frame** | `cycle.js` + `formalize.js` | Reject or reframe physically impossible targets **before** any search. Lock and sign a `problem_spec` (`lockFrameContract`) carrying measurable primary thresholds, anti-metric ceilings, safety floors, cost ceiling, kill criteria and invariants. Unmeasurable targets halt at Frame. |
+| **Survey** | `survey.js` + `world-model.js` + `isomorphism.js` | Build the multi-scale causal graph with explicit observable and hidden state. Every edge carries a prior confidence + reason. Rank bottleneck nodes, surface cross-domain analogies (hypothesis only) and **index prior negative data first** so known dead ends are excluded at Craft time. |
+| **Craft** | `craft.js` + `synthesis.js` | Synthesize structurally diverse layered hybrid families (mechanisms/materials + control logic + protocol + delivery). Filter for prechecks, cost, floors, anti-metric ceilings and dual-use at generation time. Exclude prior dead-end candidate IDs. Each proposal carries a mechanistic hypothesis and falsifiable predictions. |
+| **Simulate** | `simulate.js` | Tiered-fidelity funnel: Tier 1 fast sanity check, Tier 2 seeded stochastic noise sweep, Tier 3 heavier tail-risk + accumulating long-horizon drift. Reports calibrated surrogate intervals and eliminates at each tier; compute budget is explicit. |
+| **Falsify** | `falsify.js` + `redteam.js` | Independent adversarial critic rewarded for counterexamples (separate role from Craft/Simulate): worst-case weather, sensor drift, manufacturing tolerance, mutation/adaptation, corrosion/fatigue, human misuse, plus composed multi-shock samples. Kill criteria decide hard kills; floor/ceiling breaches become failure-boundary / safe-operating-envelope findings. Ablation removes one layer at a time to flag zero-margin or harmful components. |
+| **Verify** | `verify.js` + `oracle.js` | External oracle or kernel-checked formal prover only — never self-approval. Active-learning batch chosen by expected information gain under a version-locked, blinded protocol. A candidate is `oracle_verified` only from a tier-3, controlled, replicated, pre-registered external outcome (or a kernel-checked formal proof), within its stated scope. Protocol hash/version mismatches are rejected as discrepancies. |
+| **Learn** | `learn.js` | Update causal-edge priors and the world-model version; archive every simulation elimination, falsification refutation and failed oracle run into the append-only hash-chained negative-data ledger (deduplicated by cycle marker); route the next move. Branches halt if expected information gain falls below the floor or the oracle batch budget is exhausted. |
+| **Report** | `report.js` | Mandatory dual-use clearance before any physical synthesis/deployment steps. Emit a versioned dossier with six fixed sections (always present, even when withheld): **1. Verdict & Confidence Tag**, **2. Reproducible Blueprint**, **3. Failure Boundary Map**, **4. Cost, Supply & Equity Audit**, **5. Negative-Data Summary**, **6. Monitoring & Kill-Switch Spec**. Release is `withheld` unless the candidate survived Simulate + Falsify, passed external verification, and cleared the dual-use gate. |
+
+### Confidence tiers (strictly evidence-capped)
+
+`speculative` (in-silico/unverified) -> `simulated` (seeded surrogate funnel
+passed) -> `stress_tested` (survived independent adversarial falsification) ->
+`oracle_verified` (external replicated, controlled, pre-registered tier-3
+result or kernel-checked formal proof within scope) -> `field_proven`
+(post-deployment field evidence within the registered protocol). No stage may
+jump tiers because a higher stage says so; simulation, analogy, surrogate
+stress tests and fabrication are never physical proof and never a cure claim.
+
+### Routing rules (Learn -> next stage)
+
+| Condition | Route |
+| --- | --- |
+| Frame infeasible / unmeasurable | reframe if legal, otherwise halt and log |
+| Simulation failure / no eligible candidates | archive negative data -> Craft (or Frame when zero eligible candidates exist) |
+| Falsify kill `core-flaw` | update priors -> Survey |
+| Falsify kill `minor-edge` | update priors -> Craft |
+| Verify pending + EIG at/above floor + batch budget | Verify (run locked physical-oracle batch) |
+| Verify pending but EIG below floor | halt branch (stagnation) |
+| Verify pending but oracle batch budget exhausted | halt branch (budget exhausted) |
+| Verify mismatch — core/tier-3/repeated | update world model -> Learn -> Survey |
+| Verify mismatch — localised/minor | update world model -> Learn -> Craft |
+| Verify replicated / verified | advance to Report + telemetry hooks |
+| Dual-use flag | freeze release -> human safety board |
+| Post-release telemetry anomaly | `telemetryReopen` -> reopen fresh cycle at Survey |
+
+### Cycle controller state
+
+```js
+{
+  run_id, current_stage, // frame | survey | craft | simulate | falsify | verify | learn | report
+  cycle_index,
+  compute_and_lab_budget: {
+    remaining_compute_units, remaining_oracle_batches, max_cycles, info_gain_floor
+  },
+  evidence_ledger: {
+    world_model_version, active_candidates, negative_archive, oracle_runs,
+    confidence_tier, uncertainty_envelope
+  },
+  confidence_tier, routing_rules,
+  telemetry_feedback: { post_release_hooks, reopen_trigger, last_reopen },
+  stage_history, routing_log, status, terminated
+}
+```
+
+```js
+import { runExcellenceCycle, renderDossierMarkdown } from "./src/universal/index.js";
+
+// Cycle 1: plans a locked physical-oracle batch and withholds the dossier.
+const c1 = runExcellenceCycle({ domain: "medicine", round: 0, runId: "demo" });
+const experiment = c1.oracleProgram.experiments[0];
+
+// Cycle 2: feed a replicated, controlled, pre-registered tier-3 external outcome
+// carrying the locked protocol hash/version. Only then can the dossier release.
+const c2 = runExcellenceCycle({
+  domain: "medicine", round: 1, runId: "demo",
+  controller: c1.controller, oracleProgram: c1.oracleProgram,
+  oracleOutcomes: [{
+    experimentId: experiment.id, passed: true, oracleTier: 3,
+    controlled: true, replicated: true, preRegistered: true,
+    protocolVersion: c1.verify.protocol.version,
+    protocolHash: c1.verify.protocol.protocolHash,
+    observed: 0.91, summary: "independent tier-3 replication",
+  }],
+});
+console.log(c2.report.confidenceTier);      // "oracle_verified" (only with that evidence)
+console.log(renderDossierMarkdown(c2.report));
+```
+
+CLI: `node cli.js cycle [field] [round]` runs the 8-stage loop, prints the
+controller/gate summary and writes the six-section dossier to
+`out/excellence-dossier-<domain>-r<round>.md`. Re-run with a supplied oracle
+program/outcomes programmatically to advance past `awaiting-oracle`; the CLI
+never fabricates a physical outcome. Telemetry hooks and a kill-switch spec are
+included in every dossier; `telemetryReopen(controller, event)` drops release
+confidence and reopens at Survey.
+
 ## Quick start
 
 ```bash
@@ -474,8 +571,9 @@ node cli.js universal run medicine 0   # 6-layer universal cycle + SVG evidence
 node cli.js universal triage "Build a perpetual motion machine of the first kind"
 node cli.js universal isomorphisms "Drip irrigation under pressure drop and clogging"
 node cli.js universal portfolio   # slowest-clock-first field ranking
+node cli.js cycle medicine 0      # 8-stage closed-loop cycle + six-section dossier (withheld unless oracle-verified)
 node cli.js docs
-npm test                         # invariants + taxonomy + craft/infrastructure + simulation + universal tests
+npm test                         # invariants + taxonomy + craft/infrastructure + simulation + universal + excellence-cycle tests
 ```
 
 ## Repository layout
@@ -527,6 +625,15 @@ src/
     dual-use.js         dual-use risk filter, human authorization gate, physical-step gate
     portfolio.js        slowest-clock-first ranking + strict three-tier portfolio
     engine.js           runUniversalCycle orchestrator + SVG evidence
+    util.js             deterministic helpers (FNV-1a hash, seeded PRNG, clamp/round/clone)
+    survey.js           Stage 2 Survey: edge priors, bottleneck map, negative dead-end index
+    craft.js            Stage 3 Craft: diverse layered proposals, hypotheses, generation-time filters
+    simulate.js         Stage 4 Simulate: Tier 1/2/3 deterministic surrogate funnel + intervals
+    falsify.js          Stage 5 Falsify: independent adversarial critic, ablation, safe envelope
+    verify.js           Stage 6 Verify: locked blinded oracle protocol, EIG batches, formal proofs
+    learn.js            Stage 7 Learn: world-model prior updates, permanent archive, routing rules
+    report.js           Stage 8 Report: six-section release-gated dossier + Markdown renderer
+    cycle.js            8-stage orchestrator + cycle controller state machine + telemetry reopen
     index.js            public API
   life.js               living-things catalog + human prototypes
   taxonomy.js           living taxonomy (identify/expand/research/discover/ingest)
@@ -543,6 +650,7 @@ test/
   craft.test.js         craft + infrastructure tests
   sim.test.js           simulation phase tests
   universal.test.js     Universal Operating Stack tests (6 layers, adapters, negative ledger, dual-use gate)
+  excellence-cycle.test.js  8-stage Excellence Cycle tests (controller, tiered funnel, falsify/verify/learn/report, closed loop, dossier)
 assets/
   logo-slot.txt         where the official Infinity Æ logo file goes
 docs/
@@ -551,10 +659,18 @@ docs/
 
 ## Status
 
-`v0.5.0` — the self-discovering, always-active core, Craft phase,
+`v0.6.0` — the self-discovering, always-active core, Craft phase,
 infrastructure planner, Simulation phase, evidence-capped Digital Twin / BIM
-track (`src/sim/twin.js`) and the Universal Operating Stack
-(`src/universal/`) are built and tested. The Universal Stack runs one
+track (`src/sim/twin.js`), the Universal Operating Stack (`src/universal/`)
+and the complete 8-stage closed-loop Excellence Cycle
+(`Frame -> Survey -> Craft -> Simulate -> Falsify -> Verify -> Learn -> Report`)
+are built and tested. The cycle adds a controller state machine with explicit
+compute/oracle budgets, tiered seeded simulation funnel, independent
+adversarial falsifier with ablation and safe-operating-envelope maps,
+version-locked blinded external-oracle verification (with EIG batch selection
+and kernel-checked formal-proof path), permanent negative-data archiving with
+prior dead-end exclusion, six-section release-gated dossiers and telemetry
+reopen hooks. The stack runs one
 domain-agnostic 6-layer discovery core (feasibility triage and formalization,
 physics-anchored causal world model, cross-domain isomorphism engine,
 constraint-satisfying hybrid synthesis, adversarial red team and uncertainty

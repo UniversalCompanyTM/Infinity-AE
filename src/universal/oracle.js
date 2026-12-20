@@ -402,6 +402,14 @@ export function ingestOracleOutcome(program, outcome) {
     observed: outcome.observed ?? null,
     notes: outcome.notes ?? null,
     recordedAt: outcome.recordedAt ?? null,
+    // External-oracle provenance needed to classify verification confidence.
+    replicated: outcome.replicated === true,
+    controlled: outcome.controlled === true,
+    preRegistered: outcome.preRegistered === true,
+    field: outcome.field === true || outcome.postDeployment === true,
+    protocolVersion: outcome.protocolVersion ?? null,
+    protocolHash: outcome.protocolHash ?? null,
+    summary: outcome.summary ?? null,
   };
 
   let ledgerEntry = null;
@@ -419,7 +427,11 @@ export function ingestOracleOutcome(program, outcome) {
       evidenceTier: outcome.evidenceTier ?? (outcome.oracleTier != null ? "oracle-tier-" + outcome.oracleTier : "physical-oracle"),
       oracleId: outcome.oracleId ?? expMeta?.id ?? experimentId,
       summary: detail,
-      tags: [...new Set([...(outcome.tags ?? []), "oracle-failure", ...(program.domain ? [program.domain] : [])])],
+      tags: [...new Set([
+        ...(outcome.tags ?? []), "oracle-failure",
+        ...(record.candidateId ? ["candidate:" + record.candidateId] : []),
+        ...(program.domain ? [program.domain] : []),
+      ])],
       metrics: outcome.metrics ?? null,
       notes: outcome.notes ?? null,
     });

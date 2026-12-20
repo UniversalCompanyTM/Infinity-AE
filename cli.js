@@ -339,6 +339,24 @@ async function main() {
     throw new Error('unknown universal subcommand "' + arg1 + '" (use fields | run <field> [round] | triage <target> | isomorphisms <text> | portfolio)');
   }
 
+  // ---- Infinity Æ Excellence Cycle: 8-stage closed loop ----
+  if (cmd === "cycle") {
+    const u = await import("./src/universal/index.js");
+    banner();
+    const field = arg1 ?? "medicine";
+    const round = Number(arg2 ?? 0);
+    const out = u.runExcellenceCycle({ domain: field, round });
+    printExcellenceCycle(out);
+    if (out.report) {
+      const outDir = resolve("out");
+      mkdirSync(outDir, { recursive: true });
+      const dossierPath = resolve(outDir + "/excellence-dossier-" + out.domain + "-r" + round + ".md");
+      await writeFile(dossierPath, u.renderDossierMarkdown(out.report), "utf8");
+      console.log("\nSix-section dossier written: " + dossierPath);
+    }
+    return;
+  }
+
   throw new Error("unknown command: " + cmd + "\n" + helpText());
 }
 
@@ -669,6 +687,57 @@ function printUniversalCycle(report) {
   for (const a of report.nextActions) console.log("  * " + a.action + " " + a.target + " - " + a.reason);
 }
 
+function printExcellenceCycle(r) {
+  console.log("\n=== EXCELLENCE CYCLE (8-stage closed loop): " + r.domain + " | run " + r.runId + " | cycle " + r.cycleIndex + " ===");
+  if (r.stopped) {
+    console.log("Stopped at " + r.stoppedAt + ": " + r.reason);
+    console.log("Hard limit: " + r.hardLimit);
+    return;
+  }
+  console.log(r.statement);
+  console.log("\n1 Frame: " + r.frame.feasibilityClass + " / " + r.frame.verdict + (r.frame.reframed ? " (reframed)" : "")
+    + " | contract " + r.frame.signedProblemSpec.hash + " locked=" + r.frame.signedProblemSpec.locked
+    + " | floors " + r.frame.signedProblemSpec.primaryThresholds.length + ", anti-ceilings " + r.frame.signedProblemSpec.antiCeilings.length
+    + ", safety floors " + r.frame.signedProblemSpec.safetyFloors.length + ", kill criteria " + r.frame.signedProblemSpec.killCriteria.length);
+  console.log("\n2 Survey: " + r.survey.worldSummary.nodeCount + " nodes, " + r.survey.worldSummary.edgeCount
+    + " edges, " + r.survey.worldSummary.hiddenNodes + " hidden state(s), " + r.survey.worldSummary.feedbackLoops + " feedback loop(s); prior dead ends " + r.survey.priorFailures.entries.length);
+  for (const b of r.survey.bottlenecks.slice(0, 4)) {
+    console.log("    #" + b.rank + " " + b.id + " [" + b.kind + ", conf " + b.confidence + ", score " + b.bottleneckScore + "] " + b.reasons.join("; "));
+  }
+  console.log("\n3 Craft: " + r.craft.synthesis.generated + " generated -> " + r.craft.proposals.length + " diverse proposals ("
+    + r.craft.candidateFamilies.map((f) => f.hardwareOptionId + ":" + f.count).join(", ") + ") | prior dead ends excluded: " + r.craft.excludedPriorDeadEnds.length);
+  for (const p of r.craft.proposals) console.log("    " + p.id + " [score " + p.score + "]");
+  console.log("\n4 Simulate: " + r.simulate.statement);
+  for (const c of r.simulate.survivors.slice(0, 4)) {
+    console.log("    " + c.id + " score " + c.simulation.tier2.meanScore + " / tier-3 mean " + c.simulation.tier3.meanScore
+      + " interval [" + c.simulation.interval.join(", ") + "] tailRisk " + c.simulation.tailRisk);
+  }
+  console.log("\n5 Falsify: " + r.falsify.statement);
+  for (const k of r.falsify.killed) console.log("    KILLED [" + k.flawClass + "] " + k.candidateId + ": " + (k.reasons[0] ?? "counterexample"));
+  for (const s of r.falsify.survivors.slice(0, 4)) console.log("    SURVIVED " + s.id + " (boundary warnings: " + (s.falsify?.boundaryWarnings?.length ?? 0) + ", zero-margin layers: " + (s.falsify?.ablation?.zeroMarginLayers?.length ?? 0) + ")");
+  console.log("\n6 Verify: " + r.verify.statement);
+  console.log("    protocol " + r.verify.protocol.id + " v" + r.verify.protocol.version + " hash " + r.verify.protocol.protocolHash + " locked=" + r.verify.protocol.locked + " blinded=" + r.verify.protocol.blinded);
+  console.log("    statuses: " + Object.entries(r.verify.byCandidate).map(([id, v]) => id + "=" + v.status).join(" | ") || "none");
+  if (r.verify.discrepancies.length) console.log("    discrepancies: " + r.verify.discrepancies.length);
+  console.log("\n7 Learn: world model " + r.learn.worldUpdate.previousVersion + " -> " + r.learn.worldUpdate.version
+    + " | edge priors updated " + r.learn.worldUpdate.edgeConfidenceChanges.length + " | " + r.learn.negativeArchive.statement);
+  console.log("    route: " + r.route.rule + " -> " + r.route.nextStage + " (" + r.route.action + ")");
+  console.log("    " + r.route.reason);
+  console.log("\n8 Report: " + r.report.status + " | confidence tier " + r.report.confidenceTier + " | release " + r.report.release.status);
+  console.log("    " + r.report.statement);
+  for (const reason of r.report.release.withheldReasons) console.log("    withheld: " + reason);
+  if (r.report.release.allowed) {
+    for (const step of r.report.release.steps) console.log("    step: " + step);
+  }
+  console.log("    six sections: " + r.report.sectionOrder.join(", "));
+  console.log("\nController: stage " + r.controller.current_stage + " | status " + r.controller.status + " | next cycle " + r.controller.cycle_index
+    + " | compute left " + r.controller.compute_and_lab_budget.remaining_compute_units
+    + " | oracle batches left " + r.controller.compute_and_lab_budget.remaining_oracle_batches
+    + " | ledger n=" + r.ledger.length + " verified=" + r.ledger.verify().ok);
+  console.log("Checks: " + (r.checks.ok ? "all passed" : "FAILED " + Object.entries(r.checks).filter(([k, v]) => k !== "ok" && !v).map(([k]) => k).join(", ")));
+  console.log("Hard limit: " + r.hardLimit);
+}
+
 function banner() {
   console.log("\x1b[36m∞ Infinity Æ — Artificial Excellence (always active)\x1b[0m");
 }
@@ -711,6 +780,7 @@ function helpText() {
     "  node cli.js universal triage <target>    Hard-law feasibility triage (reframe or kill impossible targets)",
     "  node cli.js universal isomorphisms <text> Cross-domain structural motif match (hypothesis only, not proof)",
     "  node cli.js universal portfolio          Field clock ranking (slowest clock first)",
+    "  node cli.js cycle [field] [round]       Run the 8-stage closed-loop Excellence Cycle (Frame..Report) + write six-section dossier",
     "  node cli.js docs                         Print documentation",
     "",
   ].join("\n");

@@ -56,5 +56,37 @@ export {
   classifyPortfolioItem, portfolioPlan,
 } from "./portfolio.js";
 
-// Orchestrator
+// Orchestrator (6-layer Universal Operating Stack engine)
 export { runUniversalCycle, renderUniversalSvg, universalCycleSummary } from "./engine.js";
+
+// 8-stage closed-loop Excellence Cycle modules
+export {
+  SURVEY_HARD_LIMIT, surveyProblem,
+} from "./survey.js";
+export {
+  CRAFT_HARD_LIMIT, craftCandidates, testablePredictions,
+} from "./craft.js";
+export {
+  SIMULATION_TIERS, SIMULATION_HARD_LIMIT, DEFAULT_SIMULATION_SEED,
+  selectDiverseCandidates, simulateCandidates, simulationSummary,
+} from "./simulate.js";
+export {
+  CRITIC_ROLE, FALSIFY_HARD_LIMIT, DEFAULT_FALSIFY_SEED,
+  falsifyCandidates, evaluateKillCriteria, ablationTest,
+} from "./falsify.js";
+export {
+  VERIFY_PROTOCOL_VERSION, VERIFY_HARD_LIMIT, VERIFICATION_STATUSES, verifyCandidates,
+} from "./verify.js";
+export {
+  LEARN_HARD_LIMIT, ROUTING_RULES, learnFromCycle,
+} from "./learn.js";
+export {
+  DOSSIER_VERSION, DOSSIER_SECTIONS, CONFIDENCE_TIERS, CONFIDENCE_TIER_RULE,
+  REPORT_HARD_LIMIT, candidateConfidenceTier, buildDossier, dossierIsComplete,
+  renderDossierMarkdown,
+} from "./report.js";
+export {
+  STAGE_ORDER, CYCLE_CONFIDENCE_TIERS, DEFAULT_CYCLE_BUDGETS, CYCLE_HARD_LIMIT,
+  createCycleController, lockFrameContract, runExcellenceCycle, excellenceCycleSummary,
+  telemetryReopen,
+} from "./cycle.js";

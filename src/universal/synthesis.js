@@ -86,8 +86,13 @@ export function synthesizeCandidates(spec, opts = {}) {
   if (Number.isInteger(opts.maxCandidates) && opts.maxCandidates > 0) combos = combos.slice(0, opts.maxCandidates);
 
   const costCeiling = Number(spec.hard_constraints?.unit_cost_ceiling?.value ?? 1);
+  // Prior negative-data dead ends can be excluded before ranking so the
+  // search never re-spends simulation budget on a known failed candidate.
+  const excludedIds = new Set((Array.isArray(opts.excludeIds) ? opts.excludeIds : []).map(String));
   const candidates = [];
   for (const combo of combos) {
+    const comboId = combo.map((o) => o.id).join("+");
+    const priorDeadEnd = excludedIds.has(comboId);
     const metrics = {};
     for (const [k, base] of Object.entries(config.baseline)) {
       let v = base;
@@ -133,10 +138,12 @@ export function synthesizeCandidates(spec, opts = {}) {
     } else if (dualUse.status === "prohibited") {
       rejectedReasons.push("prohibited dual-use capability");
     }
-    const eligible = prechecksPassed && score.meetsFloors && dualUse.cleared;
+    if (priorDeadEnd) rejectedReasons.push("prior negative-data dead end (known failed candidate)");
+    const eligible = prechecksPassed && score.meetsFloors && dualUse.cleared && !priorDeadEnd;
 
     candidates.push({
-      id: combo.map((o) => o.id).join("+"),
+      id: comboId,
+      priorDeadEnd,
       layers: combo.map((o) => ({ layer: o.layer, optionId: o.id, label: o.label })),
       optionIds: combo.map((o) => o.id),
       metrics,
@@ -187,7 +194,8 @@ export function synthesizeCandidates(spec, opts = {}) {
       precheckPassed: candidates.filter((c) => c.prechecksPassed).length,
       floorPassed: candidates.filter((c) => c.meetsFloors).length,
       dualUseCleared: candidates.filter((c) => c.dualUse.cleared).length,
-      eligible: ranked.length,
+      eligible: candidates.filter((c) => c.eligible).length,
+      excludedByNegativeData: candidates.filter((c) => c.priorDeadEnd).length,
     },
     candidates,
     ranked,
@@ -195,8 +203,9 @@ export function synthesizeCandidates(spec, opts = {}) {
     rejected,
     bestRejected,
     dualUseHardLimit: DUAL_USE_HARD_LIMIT,
-    statement: "Synthesized " + candidates.length + " layered candidate(s); " + ranked.length + " pass all prechecks, objective floors, anti-metric ceilings and the dual-use filter. "
-      + (bestRejected ? "Top rejected: " + bestRejected.id + " (" + (bestRejected.reasons[0] ?? "failed precheck") + ")." : "No candidate was rejected."),
+    statement: "Synthesized " + candidates.length + " layered candidate(s); " + ranked.length + " pass all prechecks, objective floors, anti-metric ceilings and the dual-use filter."
+      + (excludedIds.size > 0 ? " Excluded " + candidates.filter((c) => c.priorDeadEnd).length + " prior negative-data dead end(s)." : "")
+      + " " + (bestRejected ? "Top rejected: " + bestRejected.id + " (" + (bestRejected.reasons[0] ?? "failed precheck") + ")." : "No candidate was rejected."),
   };
 }
 

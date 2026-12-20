@@ -4,3 +4,4 @@ evidence-*.svg
 .env
 life_backup.txt
 test_env.mjs
+out/

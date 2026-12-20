@@ -1,7 +1,7 @@
 {
   "name": "infinity-ae",
-  "version": "0.5.0",
-  "description": "Infinity A+ (Artificial Excellence) - an always-active discoverer and crafter that surveys its own problems, turns recorded human/AI thoughts into quintillions of testable designs, reasons deeper on them, simulates on 7 world-copies, builds evidence-capped digital twins, verifies independently, and plans ordinary hardware within power/thermal limits.",
+  "version": "0.6.0",
+  "description": "Infinity Æ (Artificial Excellence) — an always-active 8-stage closed-loop discovery engine (Frame -> Survey -> Craft -> Simulate -> Falsify -> Verify -> Learn -> Report) that surveys its own problems, crafts constraint-satisfying designs, runs tiered seeded simulations, falsifies independently, verifies externally, learns from permanent negative data, and emits release-gated six-section dossiers.",
   "type": "module",
   "main": "src/index.js",
   "bin": {
@@ -13,13 +13,14 @@
     "work": "node cli.js work",
     "round": "node cli.js round",
     "contribute": "node cli.js contribute",
-    "test": "node test/invariants.test.js && node test/taxonomy.test.js && node test/craft.test.js && node test/sim.test.js && node test/universal.test.js",
+    "test": "node test/invariants.test.js && node test/taxonomy.test.js && node test/craft.test.js && node test/sim.test.js && node test/universal.test.js && node test/excellence-cycle.test.js",
     "docs": "node cli.js docs",
     "craft": "node cli.js craft malaria 48 0",
     "infra": "node cli.js infra budgets",
     "simulate": "node cli.js simulate human-malaria 0 24",
     "twins": "node cli.js simulate twins",
-    "universal": "node cli.js universal run medicine 0"
+    "universal": "node cli.js universal run medicine 0",
+    "cycle": "node cli.js cycle medicine 0"
   },
   "engines": {
     "node": ">=18"
