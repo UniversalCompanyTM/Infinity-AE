@@ -80,3 +80,9 @@ export {
   buildDigitalTwin, checkDigitalTwin, twinReport, reusePlan, compareTwins, renderTwinSvg,
 } from "./sim/twin.js";
 
+// Universal Operating Stack — one domain-agnostic discovery core + pluggable
+// field adapters (medicine, engineering, agriculture, energy/materials,
+// software/formal math). Six layers: triage -> world model -> isomorphism ->
+// synthesis -> red team/calibration -> active-learning physical oracle.
+export * from "./universal/index.js";
+

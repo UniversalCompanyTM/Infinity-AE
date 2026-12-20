@@ -298,6 +298,47 @@ async function main() {
     return;
   }
 
+  // ---- Universal Operating Stack: 6-layer domain-agnostic core + field adapters ----
+  if (cmd === "universal") {
+    const u = await import("./src/universal/index.js");
+    banner();
+    if (!arg1 || arg1 === "fields") {
+      printUniversalFields(u.listFieldAdapters());
+      return;
+    }
+    if (arg1 === "triage") {
+      const target = process.argv.slice(4).join(" ").trim();
+      if (!target) throw new Error('universal triage <target...> e.g. "Build a perpetual motion machine of the first kind"');
+      printUniversalTriage(u.triageProblem(target));
+      return;
+    }
+    if (arg1 === "isomorphisms") {
+      const text = process.argv.slice(4).join(" ").trim();
+      if (!text) throw new Error('universal isomorphisms "<problem text>"');
+      printUniversalIsomorphisms(u.isomorphismReport(text));
+      return;
+    }
+    if (arg1 === "portfolio") {
+      printUniversalPortfolio(u.fieldClockRanking());
+      return;
+    }
+    if (arg1 === "run") {
+      const field = arg2 ?? "medicine";
+      const round = Number(arg3 ?? 0);
+      const out = u.runUniversalCycle({ domain: field, round });
+      printUniversalCycle(out);
+      if (out.evidence?.svg) {
+        const outDir = resolve("out");
+        mkdirSync(outDir, { recursive: true });
+        const svgPath = resolve(outDir + "/universal-" + out.domain + "-r" + out.round + ".svg");
+        await writeFile(svgPath, out.evidence.svg);
+        console.log("\nEvidence chart: " + svgPath);
+      }
+      return;
+    }
+    throw new Error('unknown universal subcommand "' + arg1 + '" (use fields | run <field> [round] | triage <target> | isomorphisms <text> | portfolio)');
+  }
+
   throw new Error("unknown command: " + cmd + "\n" + helpText());
 }
 
@@ -520,6 +561,114 @@ function printSimulation(out) {
   for (const a of out.nextActions) console.log("  * " + a.action + (a.target ? " " + a.target : "") + " - " + a.reason);
 }
 
+function printUniversalFields(fields) {
+  console.log("\n=== UNIVERSAL OPERATING STACK: FIELD ADAPTERS ===");
+  for (const f of fields) {
+    console.log("  " + f.id.padEnd(24) + " [" + f.domains.join(", ") + "] " + f.label);
+    console.log("      bottleneck: " + f.bottleneck + " | hidden: " + f.hiddenState);
+    console.log("      fast oracle: " + f.fastOracle);
+    console.log("      hard reality: " + f.hardRealityConstraint);
+    console.log("      impossible target: " + f.impossibleTarget);
+    console.log("      clock: tier-1 " + f.clockTier1Days + " d -> tier-3 " + f.clockTier3Days + " d");
+  }
+  console.log("\nUsage: node cli.js universal run <field> [round]");
+  console.log("       node cli.js universal triage <target...>");
+  console.log("       node cli.js universal isomorphisms <problem text>");
+  console.log("       node cli.js universal portfolio");
+  console.log("\nFields: " + fields.map((f) => f.id).join(" | "));
+  console.log("One domain-agnostic 6-layer core + pluggable field adapters. In-silico and analogical evidence stays speculative until physical oracle confirmation.");
+}
+
+function printUniversalTriage(t) {
+  console.log("\n=== L1 FEASIBILITY TRIAGE & FORMALIZATION ===");
+  console.log("Target: " + t.target);
+  console.log("Verdict: " + t.verdict + " | feasibility class: " + t.feasibilityClass + (t.killed ? " | killed" : ""));
+  for (const v of t.violations) {
+    console.log("  * " + v.law + " [" + v.ruleId + "]: " + v.reason);
+    console.log("    legal bound: " + v.legalBound);
+    console.log("    reframe: " + (v.reframe ?? "leave impossible (no legal reframe)"));
+  }
+  console.log(t.statement);
+  console.log("Non-negotiable constraints: " + t.requiredConstraints.join(", "));
+}
+
+function printUniversalIsomorphisms(report) {
+  console.log("\n=== L3 CROSS-DOMAIN ISOMORPHISM ENGINE (hypothesis generator, not proof) ===");
+  console.log(report.statement);
+  if (!report.top) {
+    console.log("No canonical motif matched. " + report.caveat);
+    return;
+  }
+  const m = report.top;
+  console.log("\nStrongest motif: " + m.label + " [" + m.id + "] score " + m.score + ", confidence " + m.confidence + " (" + m.strength + ")");
+  console.log("  agents: " + m.canonicalGraph.agents.join("; "));
+  console.log("  constraints: " + m.canonicalGraph.constraints.join("; "));
+  console.log("  bottlenecks: " + m.canonicalGraph.bottlenecks.join("; "));
+  console.log("  feedback delays: " + m.canonicalGraph.feedbackDelays.join("; "));
+  console.log("  flows: " + m.canonicalGraph.flows.join("; "));
+  console.log("  transferable levers:");
+  for (const l of m.transferableLevers) console.log("    - " + l);
+  console.log("  failure modes:");
+  for (const f of m.failureModes) console.log("    - " + f);
+  console.log("  cross-field examples:");
+  for (const ex of m.crossFieldExamples) console.log("    - " + ex.field + ": " + ex.example);
+  console.log("  invariant check: " + m.invariantCheck);
+  console.log("  caveat: " + m.caveat);
+  console.log("\n" + report.caveat);
+}
+
+function printUniversalPortfolio(ranking) {
+  console.log("\n=== CROSS-FIELD LEVERAGE: FIELD CLOCKS (slowest first) ===");
+  for (const r of ranking) {
+    console.log("  " + r.id.padEnd(24) + " tier-1 " + String(r.tier1Days).padStart(8) + " d -> tier-2 " + String(r.tier2Days).padStart(8) + " d -> tier-3 " + String(r.tier3Days).padStart(8) + " d");
+    console.log("      " + r.accelerationTarget);
+  }
+  console.log("\nRules: speed up the slowest clock first; strict three-tier portfolio (fast-loop unblockers / tooling multipliers / moonshots with explicit kill criteria); negative data is permanent; dual-use gate before any physical step.");
+}
+
+function printUniversalCycle(report) {
+  console.log("\n=== UNIVERSAL CYCLE: " + report.adapter.label + " (round " + report.round + ") ===");
+  console.log(report.statement);
+  console.log("\nL1 Feasibility triage: " + report.triage.feasibilityClass + " | verdict " + report.triage.verdict + " | reframed " + (report.reframed ? "yes" : "no"));
+  console.log(report.triage.statement);
+  const wm = report.worldModel;
+  console.log("\nL2 Physics-anchored world model: " + wm.nodeCount + " nodes, " + wm.edgeCount + " edges (" + wm.crossScaleEdges + " cross-scale), " + wm.feedbackLoops.length + " feedback loop(s), anchored to " + wm.laws.length + " hard laws.");
+  for (const loop of wm.feedbackLoops.slice(0, 3)) console.log("    [" + loop.polarity + "] " + loop.nodes.join(" -> "));
+  const iso = report.isomorphisms.top;
+  console.log("\nL3 Cross-domain isomorphism: " + (iso ? iso.label + " [" + iso.id + ", confidence " + iso.confidence + "] (analogy only)" : "no canonical motif matched"));
+  if (iso) for (const lever of iso.transferableLevers.slice(0, 3)) console.log("    lever: " + lever);
+  const syn = report.synthesis;
+  console.log("\nL4 Constraint-satisfying synthesis: " + syn.generated + " generated -> " + syn.counts.precheckPassed + " precheck-passed -> " + syn.counts.floorPassed + " floor-passed -> " + syn.counts.eligible + " eligible; dual-use blocked from auto-recommendation: " + report.dualUseGate.blockedCount);
+  if (report.recommended) {
+    const rec = report.recommended;
+    console.log("    recommended: " + rec.id);
+    console.log("    score " + rec.score + " (objectives " + rec.objectiveScore + " - anti-metric penalty " + rec.penaltyScore + ") | cost share " + rec.cost.share + " / " + rec.cost.ceiling);
+    console.log("    layers: " + rec.layers.map((l) => l.layer + "=" + l.optionId).join(" | "));
+    console.log("    metrics: " + Object.entries(rec.metrics).map(([k, v]) => k + " " + v).join(", "));
+    console.log("    weakest metric: " + (rec.weakestMetric ? rec.weakestMetric.metric + " (margin " + rec.weakestMetric.margin + ")" : "n/a"));
+  } else {
+    console.log("    no candidate survived prechecks, floors and the dual-use filter.");
+  }
+  console.log("\nL5 Red team & calibration: " + report.redTeam.survivorsCount + "/" + report.redTeam.tested + " candidate(s) survived adversarial kill criteria; killed: " + (report.redTeam.killedIds.join(", ") || "none"));
+  console.log("    claims: " + Object.entries(report.calibration.counts).map(([k, v]) => k + "=" + v).join(", "));
+  for (const c of report.claims) console.log("    [" + c.class + " " + Math.round(c.confidence * 100) + "%] " + c.key + ": " + c.allowedLanguage.slice(0, 150));
+  const al = report.activeLearning;
+  console.log("\nL6 Active-learning physical oracle: " + al.selection.selected.length + "/" + al.selection.budget + " experiment(s) selected by expected information gain (dual-use blocked: " + al.selection.blockedByDualUse.length + ")");
+  for (const e of al.selection.selected.slice(0, 4)) {
+    console.log("    " + e.expectedInformationGain + " bits | " + e.id + " | tier " + e.tier + (e.boundaryCase ? " | boundary case" : ""));
+  }
+  if (al.ingestions.length) {
+    console.log("    ingested outcomes: " + al.ingestions.length + "; negative-data appended: " + al.ingestions.filter((i) => i.negativeAppended).length);
+  }
+  console.log("    calibration: n=" + al.program.calibration.n + " Brier=" + al.program.calibration.brierScore + " uncertaintyScale=" + al.program.uncertaintyScale);
+  console.log("\nNegative-data ledger: n=" + report.negativeData.length + " | verified=" + report.negativeData.verified + " | lastHash=" + report.negativeData.lastHash);
+  console.log("Dual-use gate: " + report.dualUseGate.statement);
+  console.log("Checks: " + (report.checks.ok ? "all passed" : "FAILED " + Object.entries(report.checks).filter(([k, v]) => k !== "ok" && !v).map(([k]) => k).join(", ")));
+  console.log("Hard limit: " + report.hardLimit);
+  console.log("\nNext:");
+  for (const a of report.nextActions) console.log("  * " + a.action + " " + a.target + " - " + a.reason);
+}
+
 function banner() {
   console.log("\x1b[36m∞ Infinity Æ — Artificial Excellence (always active)\x1b[0m");
 }
@@ -557,6 +706,11 @@ function helpText() {
     "  node cli.js simulate twins               List digital-twin / BIM packs (Burj Khalifa, Seawise Giant, Museum of the Future, Digital Grotesque II, generic PWR)",
     "  node cli.js simulate twin <id> [lod]     Build an evidence-capped digital twin and write SVG evidence",
     "  node cli.js simulate reuse <src> <dst>   Plan component/material reuse across two twins (not structural equivalence)",
+    "  node cli.js universal [fields]           List Universal Operating Stack field adapters + clocks",
+    "  node cli.js universal run <field> [r]    Run the 6-layer universal cycle in a field + SVG evidence",
+    "  node cli.js universal triage <target>    Hard-law feasibility triage (reframe or kill impossible targets)",
+    "  node cli.js universal isomorphisms <text> Cross-domain structural motif match (hypothesis only, not proof)",
+    "  node cli.js universal portfolio          Field clock ranking (slowest clock first)",
     "  node cli.js docs                         Print documentation",
     "",
   ].join("\n");

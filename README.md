@@ -394,6 +394,65 @@ The rule is explicit: no claim of beating or matching an external tool until a
 pre-registered held-out benchmark is run, uncertainty and failure modes are
 reported, and prospective wet-lab / experimental validation agrees.
 
+## Universal Operating Stack (one discovery core + pluggable field adapters)
+
+The Universal Stack (`src/universal/`) generalises the field-specific
+simulation and craft stacks into one domain-agnostic discovery core driven by
+declarative field adapters: `medicine`, `engineering`, `agriculture`,
+`energy-materials` (domains `energy`, `materials`) and
+`software-formal-math` (domains `software`, `formal_math`). Every accepted
+target becomes a complete **Universal Problem Interface** contract (`id`,
+`domain`, `feasibility_class`, `invariants`, `state_space`, `action_space`,
+`hard_constraints`, `objective_metrics`, `falsification_suite`,
+`physical_oracle`) with non-negotiable safety, cost, deployment and equity
+constraints.
+
+Six layers run per cycle:
+
+| Layer | Module | What it does |
+| --- | --- | --- |
+| L1 Feasibility triage & formalization | `formalize.js` | Audits the target against hard laws. Truly impossible targets are never brute-forced: energy conservation / perpetual motion, second law / Carnot, superluminal travel, the halting problem, Shannon capacity and Heisenberg uncertainty are reframed to the closest physically legal bound (or killed with `options: { reframe: false }`). |
+| L2 Physics-anchored world modeling | `world-model.js` | Builds an explicit causal mechanism graph (nodes, signed edges, mechanisms and delays) across the scale hierarchy, with hidden state explicit, cross-scale edges and reinforcing / balancing feedback loops. |
+| L3 Cross-domain isomorphism engine | `isomorphism.js` | Strips jargon and matches canonical structures: co-evolving adversarial game, optimal transport under pressure drop / fault tolerance, high-dimensional energy landscape, delayed feedback / stock-flow. Matches are analogy only — never proof. |
+| L4 Constraint-satisfying synthesis | `synthesis.js` | Composes layered hybrids (hardware + software + protocol + delivery), prechecks manufacturability, supply-chain availability, end-of-life / biodegradability and maintainability, enforces cost share and objective floors, penalises anti-metrics (Goodhart traps) and blocks dual-use designs from auto-recommendation. |
+| L5 Adversarial red-team & calibration | `redteam.js` | Independent stress tests: worst-case weather, sensor drift, manufacturing tolerance, mutation / adversarial adaptation, corrosion / fatigue and human misuse. Stop-loss kill criteria are evaluated under stress. Claims are calibrated into `proven`, `strongly-supported`, `speculative` or `contradicted`. |
+| L6 Active-learning physical oracle loop | `oracle.js` | Selects experiments by expected information gain (boundary cases first, tier fidelity weighted), respects batch budget and tier cost, ingests physical outcomes into calibration and archives failed / refuted runs in an append-only, hash-chained negative-data ledger. |
+
+Supporting rules:
+
+- **Dual-use gate (`dual-use.js`)**: risky designs (novel engineered pathogens,
+  chemical / bioweapons, self-spreading vectors, unstable autonomous actuators,
+  autonomous code agents) never auto-recommend and require a named human
+  authorization (`makeHumanAuthorization` + `authorizeDualUse`) before any
+  physical step is emitted (`gatePhysicalSteps`). Prohibited designs can never
+  be authorized.
+- **Negative data is permanent (`NegativeDataLedger`)**: entries are frozen
+  and hash-chained (`prevHash`), queries return copies, and failed or refuted
+  oracle runs are always archived.
+- **Cross-field leverage (`portfolio.js`)**: speed up the slowest clock first
+  (`fieldClockRanking`, `prioritizeByClock` — engineering and medicine carry
+  the slowest tier-3 clocks; software / formal math is nearly free and exports
+  verified tools downstream), plus a strict three-tier portfolio: fast-loop
+  unblockers (40%), tooling multipliers (35%) and long-horizon moonshots (25%)
+  whose funding requires explicit kill criteria.
+- **Honesty limit**: in-silico, mechanistic and analogical evidence is always
+  `speculative`. `proven` requires replicated, controlled, pre-registered
+  tier-3 ground truth (or a kernel-checked formal proof within its stated
+  logic and assumptions). Simulation never claims a cure.
+
+```bash
+node cli.js universal fields                        # list adapters, bottlenecks, clocks
+node cli.js universal run medicine 0                # full 6-layer cycle + SVG evidence
+node cli.js universal run software-formal-math 0
+node cli.js universal triage "Build a perpetual motion machine of the first kind"
+node cli.js universal isomorphisms "Drip irrigation under pressure drop and clogging"
+node cli.js universal portfolio                     # slowest-clock-first field ranking
+```
+
+Programmatic: `runUniversalCycle({ domain, round, problem, claims, oracleOutcomes, ledger, options })`
+and `renderUniversalSvg(report)` from `src/universal/engine.js` (also exported
+from `src/index.js`, along with every layer and the adapter registry).
+
 ## Quick start
 
 ```bash
@@ -410,8 +469,13 @@ node cli.js simulate adapters     # probe local open-source adapters (RDKit, Sci
 node cli.js simulate twins        # digital-twin / BIM packs and their evidence-capped LOD
 node cli.js simulate twin burj-khalifa 500   # build an evidence-capped twin + SVG
 node cli.js simulate reuse burj-khalifa seawise-giant   # cross-asset material reuse plan
+node cli.js universal fields      # Universal Operating Stack field adapters + clocks
+node cli.js universal run medicine 0   # 6-layer universal cycle + SVG evidence
+node cli.js universal triage "Build a perpetual motion machine of the first kind"
+node cli.js universal isomorphisms "Drip irrigation under pressure drop and clogging"
+node cli.js universal portfolio   # slowest-clock-first field ranking
 node cli.js docs
-npm test                         # invariants + taxonomy + craft/infrastructure + simulation tests
+npm test                         # invariants + taxonomy + craft/infrastructure + simulation + universal tests
 ```
 
 ## Repository layout
@@ -452,6 +516,18 @@ src/
       runner.js         no-shell process runner, Python bridge protocol, AdapterError
       binary.js         AutoDock Vina + Open Babel CLI adapters
       python/           rdkit_bridge.py, scipy_bridge.py, sympy_bridge.py, z3_bridge.py, pyscf_bridge.py
+  universal/
+    adapters/           declarative field adapters: medicine, engineering, agriculture, energy-materials, software-formal-math
+    formalize.js        L1 feasibility triage, hard-law impossibilities, Universal Problem Interface contract
+    world-model.js      L2 physics-anchored causal mechanism graph + feedback loop detection
+    isomorphism.js      L3 cross-domain structural motifs (hypothesis generator, not proof)
+    synthesis.js        L4 layered hybrid synthesis, prechecks, floors, anti-metrics, dual-use filter
+    redteam.js          L5 adversarial stress tests, stop-loss kill criteria, uncertainty calibration
+    oracle.js           L6 expected-information-gain experiments + append-only negative-data ledger
+    dual-use.js         dual-use risk filter, human authorization gate, physical-step gate
+    portfolio.js        slowest-clock-first ranking + strict three-tier portfolio
+    engine.js           runUniversalCycle orchestrator + SVG evidence
+    index.js            public API
   life.js               living-things catalog + human prototypes
   taxonomy.js           living taxonomy (identify/expand/research/discover/ingest)
   visuals.js            SVG + THREE.js organism visuals
@@ -466,6 +542,7 @@ test/
   taxonomy.test.js      living taxonomy tests
   craft.test.js         craft + infrastructure tests
   sim.test.js           simulation phase tests
+  universal.test.js     Universal Operating Stack tests (6 layers, adapters, negative ledger, dual-use gate)
 assets/
   logo-slot.txt         where the official Infinity Æ logo file goes
 docs/
@@ -474,9 +551,17 @@ docs/
 
 ## Status
 
-`v0.4.0` — the self-discovering, always-active core, Craft phase,
-infrastructure planner and Simulation phase are built and tested, including
-the evidence-capped Digital Twin / BIM track (`src/sim/twin.js`). The
+`v0.5.0` — the self-discovering, always-active core, Craft phase,
+infrastructure planner, Simulation phase, evidence-capped Digital Twin / BIM
+track (`src/sim/twin.js`) and the Universal Operating Stack
+(`src/universal/`) are built and tested. The Universal Stack runs one
+domain-agnostic 6-layer discovery core (feasibility triage and formalization,
+physics-anchored causal world model, cross-domain isomorphism engine,
+constraint-satisfying hybrid synthesis, adversarial red team and uncertainty
+calibration, active-learning physical oracle loop) against five pluggable
+field adapters (`medicine`, `engineering`, `agriculture`, `energy-materials`,
+`software-formal-math`), with a mandatory dual-use human-authorization gate
+and an append-only negative-data ledger. The
 architecture is real and runnable; the source adapter is a stub that simulates
 a recorded-source survey, and the docking / MD / ADMET / PK/PD / virtual-trial
 models are explicit deterministic surrogates standing in for purpose-built
