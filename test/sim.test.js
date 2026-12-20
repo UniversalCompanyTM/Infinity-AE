@@ -35,6 +35,11 @@ import {
 } from "../src/sim/adapters/index.js";
 import { AdapterError } from "../src/sim/adapters/runner.js";
 import {
+  LOD_LEVELS, EVIDENCE_TIERS, COMPONENT_LIBRARY, DIGITAL_TWIN_PACKS,
+  listTwinPacks, buildDigitalTwin, checkDigitalTwin, twinReport, reusePlan,
+  compareTwins, renderTwinSvg, FAIRNESS_RULES, TWIN_HARD_LIMIT,
+} from "../src/sim/twin.js";
+import {
   ACCURACY_LADDER, ACCURACY_CLAIM_RULE, ENGINE_CATALOG, BENCHMARK_PROTOCOL,
   getEngineDescriptor, engineReport, defineEngineAdapter, createEngineRegistry,
   invokeEngine, selectEnginesForStage, benchmarkProtocol,
@@ -1027,6 +1032,112 @@ test("Open Babel adapter performs a real local format conversion when installed"
   }
 });
 
+test("digital-twin LOD ladder is evidence-capped and public data cannot claim LOD 500", () => {
+  assert.deepStrictEqual(LOD_LEVELS.map((l) => l.level), [100, 200, 300, 350, 400, 500]);
+  for (const level of LOD_LEVELS) {
+    assert.ok(level.label && level.description && level.quantityAccuracy);
+    for (const tier of level.requiredEvidence) assert.ok(EVIDENCE_TIERS[tier], level.level + " names a real evidence tier");
+  }
+  assert.ok(FAIRNESS_RULES.some((r) => /weakest evidence tier/.test(r)));
+  assert.ok(/not the physical asset/.test(TWIN_HARD_LIMIT));
+
+  const publicBurj = buildDigitalTwin("burj-khalifa", { lod: 500 });
+  assert.strictEqual(publicBurj.requestedLod, 500);
+  assert.ok(publicBurj.achievedLod < 500, "public facts cannot reach LOD 500");
+  assert.ok(publicBurj.achievedLod <= publicBurj.lodCap);
+  assert.ok(publicBurj.achievedLod <= 200, "public-data twin is capped at schematic level");
+  assert.ok(publicBurj.limitingComponents.length > 0);
+  assert.ok(publicBurj.warnings.some((w) => /capped at LOD/.test(w)));
+  assert.strictEqual(publicBurj.dataQuality.verifiedMassFraction, 0);
+  assert.ok(publicBurj.dataQuality.estimatedMassFraction > 0);
+  assert.strictEqual(publicBurj.fairness.exactCountsClaimed, false);
+  assert.strictEqual(publicBurj.fairness.rangesReported, true);
+  assert.strictEqual(publicBurj.checks.ok, true);
+  assert.ok(publicBurj.totals.massKg > 0);
+  assert.ok(publicBurj.totals.massRangeKg[0] <= publicBurj.totals.massKg);
+  assert.ok(publicBurj.totals.massKg <= publicBurj.totals.massRangeKg[1]);
+
+  // A caller who actually has as-built/fabrication records can upgrade the
+  // same pack; the model does not fabricate that provenance itself.
+  const overrides = DIGITAL_TWIN_PACKS["burj-khalifa"].components.map((l) => ({
+    componentId: l.componentId,
+    count: l.count ?? (l.countRange[0] + l.countRange[1]) / 2,
+    evidenceTier: "as-built-verified",
+    source: { institution: "Site as-built survey (test fixture)", type: "as-built" },
+  }));
+  const verifiedBurj = buildDigitalTwin("burj-khalifa", { lod: 500, verifiedData: overrides });
+  assert.strictEqual(verifiedBurj.achievedLod, 500);
+  assert.strictEqual(verifiedBurj.dataQuality.verifiedMassFraction, 1);
+  assert.strictEqual(verifiedBurj.checks.ok, true);
+  assert.strictEqual(verifiedBurj.fairness.exactCountsClaimed, true);
+
+  assert.throws(() => buildDigitalTwin("not-a-twin"), /unknown digital-twin pack/);
+  assert.throws(() => buildDigitalTwin("burj-khalifa", { lod: 250 }), /unsupported LOD/);
+  assert.throws(() => buildDigitalTwin("burj-khalifa", { verifiedData: [
+    { componentId: "steel-column", count: 1, evidenceTier: "as-built-verified" },
+  ] }), /requires a source/);
+  assert.throws(() => buildDigitalTwin("burj-khalifa", { verifiedData: [
+    { componentId: "steel-column", count: 1, evidenceTier: "not-a-tier", source: "x" },
+  ] }), /unknown evidenceTier/);
+  assert.throws(() => buildDigitalTwin("burj-khalifa", { verifiedData: [
+    { componentId: "steel-column", count: 1, evidenceTier: "as-built-verified", source: "x" },
+    { componentId: "steel-column", count: 2, evidenceTier: "as-built-verified", source: "x" },
+  ] }), /duplicate verifiedData/);
+});
+
+test("digital-twin packs are reusable, deterministic and fair about uncertainty", () => {
+  assert.deepStrictEqual(listTwinPacks().map((p) => p.id).sort(), Object.keys(DIGITAL_TWIN_PACKS).sort());
+  for (const id of Object.keys(DIGITAL_TWIN_PACKS)) {
+    const a = buildDigitalTwin(id, { lod: 300 });
+    const b = buildDigitalTwin(id, { lod: 300 });
+    assert.strictEqual(JSON.stringify(a), JSON.stringify(b), id + " is deterministic");
+    assert.ok(a.achievedLod <= 300 && a.achievedLod >= 100);
+    assert.ok(a.totals.massKg > 0);
+    assert.ok(a.totals.costUSD > 0 && a.totals.carbonKg > 0);
+    assert.ok(a.dataQuality.score >= 0 && a.dataQuality.score <= 1);
+    assert.ok(["A", "B", "C", "D"].includes(a.dataQuality.grade));
+    assert.strictEqual(a.checks.ok, true, id + " passes fairness/LOD checks");
+    assert.strictEqual(a.hardLimit, TWIN_HARD_LIMIT);
+    assert.ok(a.components.every((c) => COMPONENT_LIBRARY[c.componentId]));
+    assert.ok(a.components.every((c) => c.achievedLod <= c.maxLod));
+    assert.ok(a.components.every((c) => c.hasProvenance));
+    const report = twinReport(a);
+    assert.strictEqual(report.id, id);
+    assert.ok(report.massTonnes > 0 && report.dataQuality.score >= 0);
+  }
+  assert.strictEqual(DIGITAL_TWIN_PACKS["nuclear-pwr"].defaultEvidenceTier, "estimate");
+  assert.ok(/Generic/.test(DIGITAL_TWIN_PACKS["nuclear-pwr"].label));
+  assert.strictEqual(DIGITAL_TWIN_PACKS["digital-grotesque-ii"].complexity.algorithmicSurfaces, 1.3e9);
+});
+
+test("cross-asset reuse plans recover material without claiming structural equivalence", () => {
+  const plan = reusePlan("burj-khalifa", "seawise-giant");
+  assert.ok(plan.matches.length > 0);
+  assert.ok(plan.recoveredMassKg > 0 && plan.recoveredMassTonnes > 0);
+  assert.ok(plan.carbonSavedKg > 0);
+  assert.ok(plan.matches.some((m) => m.mode === "recycle"));
+  assert.strictEqual(plan.engineeringEquivalence, false);
+  assert.ok(/not structural equivalence/i.test(plan.note));
+  assert.ok(/Recovered/.test(plan.summary));
+  for (const m of plan.matches) {
+    assert.ok(m.allocatedMassKg > 0 && m.recoveredMassKg > 0 && m.recoveredMassKg <= m.allocatedMassKg);
+    assert.ok(m.lossMassKg >= 0 && m.carbonSavedKg >= 0);
+  }
+  assert.ok(plan.unmatchedSourceMassKg >= 0 && plan.unmatchedTargetDemandKg >= 0);
+
+  const cmp = compareTwins("burj-khalifa", "seawise-giant");
+  assert.ok(cmp.delta.massTonnes !== 0);
+  assert.ok(cmp.a.achievedLod >= 100 && cmp.b.achievedLod >= 100);
+  assert.ok(Array.isArray(cmp.sharedComponents));
+
+  const svg = renderTwinSvg(buildDigitalTwin("burj-khalifa", { lod: 500 }));
+  assert.ok(svg.includes("Digital Twin / BIM Evidence"));
+  assert.ok(svg.includes("LOD 500"));
+  assert.ok(svg.includes("Fairness"));
+  assert.ok(svg.includes("not the physical asset"));
+  assert.ok(!/NaN|undefined/.test(svg));
+});
+
 test("public API exports the simulation phase; no old curriculum attribution in simulation sources", () => {
   for (const k of [
     "DOMAIN_PACKS", "buildTargetContract", "ingestMultiModal", "generateMolecules", "reactionChecks",
@@ -1037,6 +1148,9 @@ test("public API exports the simulation phase; no old curriculum attribution in 
     "CORE_ADAPTERS", "CORE_ADAPTER_IDS", "createDefaultAdapterRegistry", "probeAdapterRegistry",
     "rdkitDescriptors", "scipyOralPK", "sympyVerifyPkAnalytic", "z3ScheduleDosing",
     "pyscfHartreeFock", "runVinaDocking", "openbabelConvert", "AdapterError",
+    "LOD_LEVELS", "EVIDENCE_TIERS", "COMPONENT_LIBRARY", "DIGITAL_TWIN_PACKS",
+    "listTwinPacks", "buildDigitalTwin", "checkDigitalTwin", "twinReport",
+    "reusePlan", "compareTwins", "renderTwinSvg", "TWIN_HARD_LIMIT",
   ]) {
     assert.ok(k in publicApi, "index exports " + k);
   }

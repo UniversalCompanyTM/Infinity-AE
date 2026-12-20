@@ -219,6 +219,37 @@ async function main() {
       console.log("\nUnavailable adapters fail loudly with an install hint; the in-repo surrogate remains an explicit fallback only when the caller chooses it.");
       return;
     }
+    if (arg1 === "twins") {
+      const { listTwinPacks } = await import("./src/sim/twin.js");
+      console.log("\n=== DIGITAL TWIN / BIM PACKS (evidence-capped LOD; no invented exactness) ===");
+      for (const p of listTwinPacks()) {
+        console.log("  " + p.id.padEnd(24) + " [" + p.kind + "] " + p.label);
+        console.log("      " + p.components + " component lines, default evidence: " + p.defaultEvidenceTier);
+      }
+      console.log("\nUsage: node cli.js simulate twin <id> [lod]   (LOD 100/200/300/350/400/500)");
+      console.log("       node cli.js simulate reuse <source> <target>");
+      return;
+    }
+    if (arg1 === "twin") {
+      const { buildDigitalTwin, renderTwinSvg } = await import("./src/sim/twin.js");
+      const id = arg2 ?? "burj-khalifa";
+      const lod = Number(arg3 ?? 300);
+      const twin = buildDigitalTwin(id, { lod });
+      printTwin(twin);
+      const outDir = resolve("out");
+      mkdirSync(outDir, { recursive: true });
+      const svgPath = resolve(outDir + "/twin-" + twin.id + "-lod" + twin.achievedLod + ".svg");
+      await writeFile(svgPath, renderTwinSvg(twin));
+      console.log("\nEvidence chart: " + svgPath);
+      return;
+    }
+    if (arg1 === "reuse") {
+      const { reusePlan } = await import("./src/sim/twin.js");
+      const source = arg2 ?? "burj-khalifa";
+      const target = arg3 ?? "seawise-giant";
+      printReuse(reusePlan(source, target));
+      return;
+    }
     if (arg1 === "engines") {
       const {
         ENGINE_CATALOG, ACCURACY_LADDER, ACCURACY_CLAIM_RULE, engineReport, benchmarkProtocol,
@@ -402,6 +433,46 @@ function printBudgets(b) {
   console.log("\n" + b.quintillionLazy.note);
 }
 
+function printTwin(twin) {
+  console.log("\n=== DIGITAL TWIN: " + twin.label + " ===");
+  console.log("Requested LOD " + twin.requestedLod + " -> achieved LOD " + twin.achievedLod + " (" + twin.lodLabel + ")");
+  console.log("Mass " + (twin.totals.massKg / 1000).toFixed(1) + " t (range " +
+    (twin.totals.massRangeKg[0] / 1000).toFixed(1) + "-" + (twin.totals.massRangeKg[1] / 1000).toFixed(1) +
+    " t) | cost $" + (twin.totals.costUSD / 1e6).toFixed(1) + "M | carbon " + (twin.totals.carbonKg / 1000).toFixed(1) + " t CO2e");
+  const q = twin.dataQuality;
+  console.log("Data quality: grade " + q.grade + " (" + (q.score * 100).toFixed(1) + "%) | documented mass " +
+    (q.documentedMassFraction * 100).toFixed(1) + "% | verified mass " + (q.verifiedMassFraction * 100).toFixed(1) +
+    "% | estimated mass " + (q.estimatedMassFraction * 100).toFixed(1) + "% | provenance " +
+    (q.provenanceCoverage * 100).toFixed(1) + "%");
+  console.log("Components: " + twin.components.length + " lines, " + q.exactComponents + " documented exact counts; " +
+    Object.keys(twin.byCategory).length + " categories.");
+  if (twin.limitingComponents.length) {
+    console.log("LOD limited by: " + twin.limitingComponents.slice(0, 6).map((c) =>
+      c.componentId + " (LOD " + c.achievedLod + ", " + c.evidenceTier + ")").join("; "));
+  }
+  if (twin.warnings.length) {
+    console.log("Fairness warnings:");
+    for (const w of twin.warnings) console.log("  - " + w);
+  }
+  console.log("Checks: " + (twin.checks.ok ? "all passed" : "FAILED " + twin.checks.failures.join("; ")));
+  console.log(twin.statement);
+  console.log(twin.hardLimit);
+}
+
+function printReuse(plan) {
+  console.log("\n=== CROSS-ASSET COMPONENT / MATERIAL REUSE ===");
+  console.log(plan.summary);
+  console.log("Source LOD " + plan.sourceLod + " -> target LOD " + plan.targetLod +
+    " | engineering equivalence: " + (plan.engineeringEquivalence ? "yes" : "no"));
+  for (const m of plan.matches.slice(0, 12)) {
+    console.log("  " + m.sourceComponent + " -> " + m.targetComponent + " [" + m.mode + "] " +
+      (m.allocatedMassKg / 1000).toFixed(1) + " t allocated, " + (m.recoveredMassKg / 1000).toFixed(1) +
+      " t recovered, " + (m.carbonSavedKg / 1000).toFixed(1) + " t CO2e avoided");
+  }
+  if (plan.matches.length > 12) console.log("  ... " + (plan.matches.length - 12) + " more matches");
+  console.log(plan.note);
+}
+
 function printSimulation(out) {
   const c = out.targetContract;
   console.log("\n=== SIMULATION: " + out.domain.label + " (round " + out.round + ") ===");
@@ -483,6 +554,9 @@ function helpText() {
     "  node cli.js simulate domains             List simulation domain packs (human malaria, veterinary, plant, battery electrolyte)",
     "  node cli.js simulate engines             List declared external engine adapters, accuracy ladder and benchmark protocol",
     "  node cli.js simulate adapters            Probe locally installed open-source adapters (RDKit, SciPy, SymPy, Z3, PySCF, Vina, Open Babel)",
+    "  node cli.js simulate twins               List digital-twin / BIM packs (Burj Khalifa, Seawise Giant, Museum of the Future, Digital Grotesque II, generic PWR)",
+    "  node cli.js simulate twin <id> [lod]     Build an evidence-capped digital twin and write SVG evidence",
+    "  node cli.js simulate reuse <src> <dst>   Plan component/material reuse across two twins (not structural equivalence)",
     "  node cli.js docs                         Print documentation",
     "",
   ].join("\n");

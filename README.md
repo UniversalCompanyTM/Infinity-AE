@@ -36,7 +36,8 @@ work.
                       / dead-end problems are shelved.
         |
         v
- CRAFT / THINK     -> the think-tank generates MANY branching ideas in parallel
+ CRAFT / THINK     -> the think-tank generates MANY branching ideas in parallel. 
+                      Think of the most ideas as possible you can think of. Not one, not two, or hundred, over quintillions of ideas that you can think of then start to think harder on those Ideas that you had thought of to polish them. It also crafts the steps to explore the ideas, I'll do this and this to gain that.
         |
         v
  SIMULATE          -> every idea is tested across a DIVERSE VIRTUAL
@@ -264,6 +265,63 @@ Programmatic: `simulateRound({ domain, round, seed, generatedCount, state, craft
 from `src/sim/engine.js` (also exported from `src/index.js`), plus
 `ingestWetLabResults` and `calibrationSummary`.
 
+## Digital Twin / BIM track (evidence-capped LOD, no invented precision)
+
+The same Simulation Phase also composes physical assets **from reusable
+parametric components** — a structural steel member, concrete core, facade
+panel, hull block, cargo tank, reactor pressure vessel, pump, valve, cable
+tray, etc. (`src/sim/twin.js`: 37 component types). A ship can be planned from
+pieces of a tower only when material class and interfaces are known — and the
+model reports the transformation honestly (cut / remanufacture / recycle) and
+never calls it structural equivalence without matching as-built components.
+
+Every twin is evidence-capped by its weakest line:
+
+| Tier | Max LOD | What it means |
+| --- | --- | --- |
+| `estimate` / `unverified` | 100 | conceptual massing and approximate quantities |
+| `published-specification` | 200 | public facts and headline dimensions; derived component counts stay ranges |
+| `design-model` | 300 | coordinated design assemblies and quantities |
+| `construction-documents` | 350 | resolved interfaces and coordination |
+| `fabrication-model` | 400 | fabrication-level members, connections and part identity |
+| `as-built-verified` | 500 | field-verified as-built model, every component checked |
+
+`buildDigitalTwin(id, { lod, verifiedData })` caps `achievedLod` at the
+weakest component, reports mass/cost/carbon **ranges**, provenance coverage,
+verified vs. estimated mass fraction, limiting components and fairness
+warnings. A caller who supplies real as-built/fabrication records through
+`verifiedData` can legitimately raise a pack to LOD 400/500; the builder
+never fabricates that provenance itself.
+
+Shipped packs (public facts only — concept/schematic models, not LOD 500 BIM):
+
+| Pack | Published headline facts | Public-data result |
+| --- | --- | --- |
+| `burj-khalifa` | 828 m, 163 floors, completed 2010; public concrete/steel totals | LOD 100 overall; MEP and pile counts are estimate-tier ranges |
+| `seawise-giant` | 458.45 m length, 68.6 m beam, 564,763 t deadweight | LOD 100; hull blocks and tank counts are estimate-tier ranges |
+| `museum-of-the-future` | 77 m, 1,024 unique fiberglass/stainless facade panels | LOD 100; steel and MEP counts are estimate-tier ranges |
+| `digital-grotesque-ii` | 1.3 billion algorithmic surfaces (recorded as complexity, not a physical component count) | physical twin LOD 100; chamber mass is estimate-tier, complexity is documented |
+| `nuclear-pwr` | generic large PWR, estimate-tier capacity ranges | LOD 100; explicitly not a specific licensed plant |
+
+Fairness rules are explicit: LOD 500 requires every component to have
+as-built verification; a published height never authorises an exact component
+count; derived quantities stay ranges with uncertainty; a digital twin is a
+model, not the asset.
+
+```bash
+node cli.js simulate twins                    # list digital-twin / BIM packs
+node cli.js simulate twin burj-khalifa 500    # evidence-capped twin + SVG evidence
+node cli.js simulate twin nuclear-pwr 300
+node cli.js simulate reuse burj-khalifa seawise-giant   # component/material reuse plan
+```
+
+`reusePlan("burj-khalifa", "seawise-giant")` reports recovered tonnes and
+carbon avoided by material class, marks transformations as re-engineering
+(not direct reuse), and returns `engineeringEquivalence: false` unless
+identical fabrication/as-built components are matched. `compareTwins`,
+`checkDigitalTwin`, `twinReport` and `renderTwinSvg` are exported from
+`src/index.js`.
+
 ## Engine adapters, fidelity & accuracy claims
 
 The ambition is not to re-implement every scientific engine in hand-written
@@ -349,6 +407,9 @@ node cli.js infra budgets        # power/thermal/memory/storage plan
 node cli.js simulate human-malaria 0 24   # simulation phase -> docking/MD/PKPD/trial/wet-lab
 node cli.js simulate engines      # external adapter catalog + accuracy benchmark protocol
 node cli.js simulate adapters     # probe local open-source adapters (RDKit, SciPy, SymPy, Z3, PySCF, Vina, Open Babel)
+node cli.js simulate twins        # digital-twin / BIM packs and their evidence-capped LOD
+node cli.js simulate twin burj-khalifa 500   # build an evidence-capped twin + SVG
+node cli.js simulate reuse burj-khalifa seawise-giant   # cross-asset material reuse plan
 node cli.js docs
 npm test                         # invariants + taxonomy + craft/infrastructure + simulation tests
 ```
@@ -385,6 +446,7 @@ src/
     clinical.js         UCB1 policy, 7-world-copy virtual trials, prospective ledger, wet-lab feedback, active learning
     engine.js           simulateRound orchestrator, carried-over state, SVG evidence
     engines.js          external engine catalog, adapter registry, fidelity ladder, accuracy benchmark protocol
+    twin.js             digital-twin / BIM track: LOD ladder, evidence tiers, component library, reuse plan, SVG
     adapters/
       index.js          local adapter bindings + probes + convenience calls
       runner.js         no-shell process runner, Python bridge protocol, AdapterError
@@ -412,8 +474,9 @@ docs/
 
 ## Status
 
-`v0.3.0` — the self-discovering, always-active core, Craft phase,
-infrastructure planner and Simulation phase are built and tested. The
+`v0.4.0` — the self-discovering, always-active core, Craft phase,
+infrastructure planner and Simulation phase are built and tested, including
+the evidence-capped Digital Twin / BIM track (`src/sim/twin.js`). The
 architecture is real and runnable; the source adapter is a stub that simulates
 a recorded-source survey, and the docking / MD / ADMET / PK/PD / virtual-trial
 models are explicit deterministic surrogates standing in for purpose-built

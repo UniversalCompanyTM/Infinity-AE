@@ -74,4 +74,9 @@ export {
   pyscfHartreeFock, runVinaDocking, openbabelConvert,
 } from "./sim/adapters/index.js";
 export { AdapterError } from "./sim/adapters/runner.js";
+export {
+  LOD_LEVELS, LOD_BY_LEVEL, EVIDENCE_TIERS, EVIDENCE_ORDER, FAIRNESS_RULES,
+  TWIN_HARD_LIMIT, COMPONENT_LIBRARY, DIGITAL_TWIN_PACKS, listTwinPacks, getTwinPack,
+  buildDigitalTwin, checkDigitalTwin, twinReport, reusePlan, compareTwins, renderTwinSvg,
+} from "./sim/twin.js";
 

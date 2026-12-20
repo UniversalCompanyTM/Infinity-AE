@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620">
+<rect width="1000" height="620" fill="#ffffff"/>
+<text x="28" y="34" font-size="20" font-weight="700" fill="#0f172a">Infinity A+ - Digital Twin / BIM Evidence</text>
+<text x="28" y="58" font-size="12" fill="#475569">Burj Khalifa - building - requested LOD 500 / achieved LOD 100 (Conceptual)</text>
+<text x="28" y="78" font-size="11" fill="#64748b">Built at LOD 100 (Conceptual) from 11 component line(s); 2 fairness warning(s).</text>
+<rect x="100" y="150" width="80" height="190" fill="#e2e8f0" stroke="#0f172a" stroke-width="2"/><line x1="100" y1="164.6153846153846" x2="180" y2="164.6153846153846" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="179.23076923076923" x2="180" y2="179.23076923076923" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="193.84615384615384" x2="180" y2="193.84615384615384" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="208.46153846153845" x2="180" y2="208.46153846153845" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="223.0769230769231" x2="180" y2="223.0769230769231" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="237.69230769230768" x2="180" y2="237.69230769230768" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="252.30769230769232" x2="180" y2="252.30769230769232" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="266.9230769230769" x2="180" y2="266.9230769230769" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="281.53846153846155" x2="180" y2="281.53846153846155" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="296.1538461538462" x2="180" y2="296.1538461538462" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="310.7692307692308" x2="180" y2="310.7692307692308" stroke="#94a3b8" stroke-width="1"/><line x1="100" y1="325.38461538461536" x2="180" y2="325.38461538461536" stroke="#94a3b8" stroke-width="1"/><text x="40" y="370" font-size="11" fill="#475569">massing / elevation schematic</text>
+<text x="360" y="110" font-size="13" font-weight="600" fill="#0f172a">Mass by category (tonnes)</text>
+<text x="360" y="164" font-size="12" fill="#334155">structure</text>
+<rect x="440" y="150" width="210" height="18" rx="3" fill="#e2e8f0"/>
+<rect x="440" y="150" width="200" height="18" rx="3" fill="#0ea5e9"/>
+<text x="648" y="164" font-size="11" fill="#0f172a">831000 t</text>
+<text x="360" y="202" font-size="12" fill="#334155">foundation</text>
+<rect x="440" y="188" width="210" height="18" rx="3" fill="#e2e8f0"/>
+<rect x="440" y="188" width="8" height="18" rx="3" fill="#0ea5e9"/>
+<text x="456" y="202" font-size="11" fill="#0f172a">34200 t</text>
+<text x="360" y="240" font-size="12" fill="#334155">mep</text>
+<rect x="440" y="226" width="210" height="18" rx="3" fill="#e2e8f0"/>
+<rect x="440" y="226" width="1" height="18" rx="3" fill="#0ea5e9"/>
+<text x="449" y="240" font-size="11" fill="#0f172a">6085 t</text>
+<text x="360" y="278" font-size="12" fill="#334155">facade</text>
+<rect x="440" y="264" width="210" height="18" rx="3" fill="#e2e8f0"/>
+<rect x="440" y="264" width="1" height="18" rx="3" fill="#0ea5e9"/>
+<text x="449" y="278" font-size="11" fill="#0f172a">3000 t</text>
+<text x="680" y="110" font-size="13" font-weight="600" fill="#0f172a">Level of Development ladder</text>
+<circle cx="690" cy="160" r="7" fill="#16a34a"/>
+<text x="706" y="165" font-size="12" fill="#166534" font-weight="700">LOD 100 - Conceptual</text>
+<circle cx="690" cy="196" r="7" fill="#cbd5e1"/>
+<text x="706" y="201" font-size="12" fill="#475569" font-weight="400">LOD 200 - Schematic / published specification</text>
+<circle cx="690" cy="232" r="7" fill="#cbd5e1"/>
+<text x="706" y="237" font-size="12" fill="#475569" font-weight="400">LOD 300 - Design model</text>
+<circle cx="690" cy="268" r="7" fill="#cbd5e1"/>
+<text x="706" y="273" font-size="12" fill="#475569" font-weight="400">LOD 350 - Construction documents / coordination</text>
+<circle cx="690" cy="304" r="7" fill="#cbd5e1"/>
+<text x="706" y="309" font-size="12" fill="#475569" font-weight="400">LOD 400 - Fabrication / assembly</text>
+<circle cx="690" cy="340" r="7" fill="#cbd5e1"/>
+<text x="706" y="345" font-size="12" fill="#475569" font-weight="400">LOD 500 - As-built / field-verified</text>
+<text x="680" y="390" font-size="13" font-weight="600" fill="#0f172a">Data quality</text>
+<text x="680" y="410" font-size="12" fill="#334155">grade B - score 70%</text>
+<text x="360" y="422" font-size="11" fill="#334155">documented mass</text>
+<rect x="470" y="410" width="210" height="14" rx="3" fill="#e2e8f0"/>
+<rect x="470" y="410" width="200" height="14" rx="3" fill="#0ea5e9"/>
+<text x="680" y="421" font-size="10" fill="#0f172a">95.1%</text>
+<text x="360" y="448" font-size="11" fill="#334155">verified mass</text>
+<rect x="470" y="436" width="210" height="14" rx="3" fill="#e2e8f0"/>
+<rect x="470" y="436" width="0" height="14" rx="3" fill="#0ea5e9"/>
+<text x="480" y="447" font-size="10" fill="#0f172a">0%</text>
+<text x="360" y="474" font-size="11" fill="#334155">estimated mass</text>
+<rect x="470" y="462" width="210" height="14" rx="3" fill="#e2e8f0"/>
+<rect x="470" y="462" width="10" height="14" rx="3" fill="#f59e0b"/>
+<text x="490" y="473" font-size="10" fill="#0f172a">4.9%</text>
+<text x="360" y="500" font-size="11" fill="#334155">provenance</text>
+<rect x="470" y="488" width="210" height="14" rx="3" fill="#e2e8f0"/>
+<rect x="470" y="488" width="210" height="14" rx="3" fill="#0ea5e9"/>
+<text x="690" y="499" font-size="10" fill="#0f172a">100%</text>
+<line x1="28" y1="520" x2="972" y2="520" stroke="#cbd5e1"/>
+<text x="28" y="544" font-size="12" fill="#0f172a">Total mass 874285 t (range 870925-877645 t) - cost $243.1M - carbon 205838 t CO2e</text>
+<text x="28" y="564" font-size="11" fill="#475569">A digital twin is a model, not the physical asset. LOD 500 requires verified as-built/fabrication data; public specifications and derived counts cannot supply it.</text>
+<text x="28" y="584" font-size="11" fill="#475569">Fairness: No component-level exactness is claimed beyond the recorded evidence tier; derived and estimated quantities stay ranges.</text>
+<text x="28" y="604" font-size="10" fill="#64748b">LOD is capped by evidence; public facts do not become a LOD 500 BIM by assertion.</text>
+</svg>

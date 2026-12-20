@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620">
+<rect width="1000" height="620" fill="#ffffff"/>
+<text x="28" y="34" font-size="20" font-weight="700" fill="#0f172a">Infinity A+ - Digital Twin / BIM Evidence</text>
+<text x="28" y="58" font-size="12" fill="#475569">Digital Grotesque II - algorithmic - requested LOD 300 / achieved LOD 100 (Conceptual)</text>
+<text x="28" y="78" font-size="11" fill="#64748b">Built at LOD 100 (Conceptual) from 1 component line(s); 4 fairness warning(s).</text>
+<circle cx="170" cy="270" r="28" fill="none" stroke="#0f172a" stroke-opacity="0.55" stroke-width="1.5"/><circle cx="170" cy="270" r="40" fill="none" stroke="#0f172a" stroke-opacity="0.5" stroke-width="1.5"/><circle cx="170" cy="270" r="52" fill="none" stroke="#0f172a" stroke-opacity="0.45000000000000007" stroke-width="1.5"/><circle cx="170" cy="270" r="64" fill="none" stroke="#0f172a" stroke-opacity="0.4" stroke-width="1.5"/><circle cx="170" cy="270" r="76" fill="none" stroke="#0f172a" stroke-opacity="0.35000000000000003" stroke-width="1.5"/><circle cx="170" cy="270" r="88" fill="none" stroke="#0f172a" stroke-opacity="0.30000000000000004" stroke-width="1.5"/><circle cx="170" cy="270" r="100" fill="none" stroke="#0f172a" stroke-opacity="0.25" stroke-width="1.5"/><circle cx="170" cy="270" r="112" fill="none" stroke="#0f172a" stroke-opacity="0.2" stroke-width="1.5"/><text x="40" y="370" font-size="11" fill="#475569">algorithmic surface schematic</text>
+<text x="360" y="110" font-size="13" font-weight="600" fill="#0f172a">Mass by category (tonnes)</text>
+<text x="360" y="164" font-size="12" fill="#334155">algorithmic</text>
+<rect x="440" y="150" width="210" height="18" rx="3" fill="#e2e8f0"/>
+<rect x="440" y="150" width="200" height="18" rx="3" fill="#0ea5e9"/>
+<text x="648" y="164" font-size="11" fill="#0f172a">11 t</text>
+<text x="680" y="110" font-size="13" font-weight="600" fill="#0f172a">Level of Development ladder</text>
+<circle cx="690" cy="160" r="7" fill="#16a34a"/>
+<text x="706" y="165" font-size="12" fill="#166534" font-weight="700">LOD 100 - Conceptual</text>
+<circle cx="690" cy="196" r="7" fill="#cbd5e1"/>
+<text x="706" y="201" font-size="12" fill="#475569" font-weight="400">LOD 200 - Schematic / published specification</text>
+<circle cx="690" cy="232" r="7" fill="#cbd5e1"/>
+<text x="706" y="237" font-size="12" fill="#475569" font-weight="400">LOD 300 - Design model</text>
+<circle cx="690" cy="268" r="7" fill="#cbd5e1"/>
+<text x="706" y="273" font-size="12" fill="#475569" font-weight="400">LOD 350 - Construction documents / coordination</text>
+<circle cx="690" cy="304" r="7" fill="#cbd5e1"/>
+<text x="706" y="309" font-size="12" fill="#475569" font-weight="400">LOD 400 - Fabrication / assembly</text>
+<circle cx="690" cy="340" r="7" fill="#cbd5e1"/>
+<text x="706" y="345" font-size="12" fill="#475569" font-weight="400">LOD 500 - As-built / field-verified</text>
+<text x="680" y="390" font-size="13" font-weight="600" fill="#0f172a">Data quality</text>
+<text x="680" y="410" font-size="12" fill="#334155">grade D - score 33%</text>
+<text x="360" y="422" font-size="11" fill="#334155">documented mass</text>
+<rect x="470" y="410" width="210" height="14" rx="3" fill="#e2e8f0"/>
+<rect x="470" y="410" width="0" height="14" rx="3" fill="#0ea5e9"/>
+<text x="480" y="421" font-size="10" fill="#0f172a">0%</text>
+<text x="360" y="448" font-size="11" fill="#334155">verified mass</text>
+<rect x="470" y="436" width="210" height="14" rx="3" fill="#e2e8f0"/>
+<rect x="470" y="436" width="0" height="14" rx="3" fill="#0ea5e9"/>
+<text x="480" y="447" font-size="10" fill="#0f172a">0%</text>
+<text x="360" y="474" font-size="11" fill="#334155">estimated mass</text>
+<rect x="470" y="462" width="210" height="14" rx="3" fill="#e2e8f0"/>
+<rect x="470" y="462" width="210" height="14" rx="3" fill="#f59e0b"/>
+<text x="690" y="473" font-size="10" fill="#0f172a">100%</text>
+<text x="360" y="500" font-size="11" fill="#334155">provenance</text>
+<rect x="470" y="488" width="210" height="14" rx="3" fill="#e2e8f0"/>
+<rect x="470" y="488" width="210" height="14" rx="3" fill="#0ea5e9"/>
+<text x="690" y="499" font-size="10" fill="#0f172a">100%</text>
+<line x1="28" y1="520" x2="972" y2="520" stroke="#cbd5e1"/>
+<text x="28" y="544" font-size="12" fill="#0f172a">Total mass 11 t (range 11-11 t) - cost $1M - carbon 5 t CO2e</text>
+<text x="28" y="564" font-size="11" fill="#475569">A digital twin is a model, not the physical asset. LOD 500 requires verified as-built/fabrication data; public specifications and derived counts cannot supply it.</text>
+<text x="28" y="584" font-size="11" fill="#475569">Fairness: No component-level exactness is claimed beyond the recorded evidence tier; derived and estimated quantities stay ranges.</text>
+<text x="28" y="604" font-size="10" fill="#64748b">LOD is capped by evidence; public facts do not become a LOD 500 BIM by assertion.</text>
+</svg>
