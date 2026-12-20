@@ -88,5 +88,18 @@ export {
 export {
   STAGE_ORDER, CYCLE_CONFIDENCE_TIERS, DEFAULT_CYCLE_BUDGETS, CYCLE_HARD_LIMIT,
   createCycleController, lockFrameContract, runExcellenceCycle, excellenceCycleSummary,
-  telemetryReopen,
+  telemetryReopen, renderCycleReport,
 } from "./cycle.js";
+
+// Auditable Role Contract (engine/human mandate stamped at top of every run)
+export {
+  ROLE_CONTRACT_VERSION, ROLE_ENGINE_NAME, OPERATING_TIERS, REPORTING_VERBOSITIES,
+  ROLE_REQUIRED_ARTIFACTS, ROLE_EDITABLE_FIELDS, ROLE_IMMUTABLE_RED_LINES,
+  ROLE_EXCLUDED_TARGETS, ROLE_HARD_LIMIT, ROLE_CONTRACT_RULE, CONFIRMED_ROLE_DECISIONS,
+  AUTHORITY_MATRIX_DEFAULT, HARD_CONSTRAINTS_DEFAULT, BUDGET_AND_STOP_RULES_DEFAULT,
+  REPORTING_FORMAT_DEFAULT, HUMAN_OVERRIDES_DEFAULT,
+  roleContractHash, validateRoleContract, createRoleContract, resolveRoleContract,
+  stampRoleContract, executionAuthorityForTier, applyMidRunOverrides, cycleFocusFor,
+  rolePortfolioPlan, assessRequiredArtifacts, designOracleProbe,
+  renderRoleContractSummary, renderRoleContractYaml,
+} from "./role-contract.js";

@@ -550,6 +550,77 @@ never fabricates a physical outcome. Telemetry hooks and a kill-switch spec are
 included in every dossier; `telemetryReopen(controller, event)` drops release
 confidence and reopens at Survey.
 
+## Role Contract (auditable engine/human mandate, stamped at the top of every run)
+
+The 8-stage loop is evidence-driven; the Role Contract is authority-driven.
+It is a signed, hash-stamped schema (`src/universal/role-contract.js`)
+reproduced in Python at `infinity_ae/schemas.py`, and it locks seven terms
+for the engine/human-lead relationship so that changing one field adjusts
+authority cleanly without rewriting the Frame..Report loop:
+
+| Term | Default (confirmed for this engagement) |
+| --- | --- |
+| `operating_tier` | `sandboxed_code_and_sim` (the engine writes and runs sandboxed code, proofs and deterministic synthetic testbeds locally; it is not wired to live wet labs, external compute clusters, theorem-prover services or physical actuators) |
+| `reporting_format.verbosity` | `concise_gate_deltas` (compact state updates between milestones; full six-section dossiers and required artifacts are emitted at Report/release gates or on request) |
+| `budget_and_stop_rules.first_cycle_focus` | Cycle 1 is 100% dedicated to the `software-formal-math` verified-kernel-primitive target; the steady-state `30/30/40` split (fast-loop unblockers / cross-field tooling multipliers / long-horizon moonshots) resumes from Cycle 2 |
+
+The authority matrix keeps the structural separation of powers:
+
+- **Engine autonomous:** `survey_and_isomorphism_search`,
+  `craft_hybrid_candidates` (within constraints), `simulate_and_tier_escalation`
+  (within budget), `falsify_red_team` (independent critic),
+  `learn_and_negative_archive` (append-only writes).
+- **Joint:** `frame_invariants_and_kill_criteria` (engine drafts, human
+  approves).
+- **Engine may never do:** `verify_external_oracle`
+  (`external_oracle_only` - the engine drafts locked oracle batches; a
+  human/external team executes and the engine ingests the outcome),
+  `report_and_dual_use_release` (`human_safety_signoff_required`).
+- **Immutable red lines** (cannot be weakened by any override):
+  `dual_use_safety`, `consent_and_ethics`, `epistemic_honesty`,
+  plus `instant_kill_switch: true`, `no_silent_patching: true`,
+  `max_self_approved_risk: zero`, and the append-only, hash-chained
+  negative-data ledger.
+
+Mid-run, only `priority_weights`, `budget_caps` and
+`deployment_constraints` may be edited by the human lead
+(`applyMidRunOverrides`); anything else is rejected and the signed
+contract hash is preserved. When no admissible external oracle exists,
+`on_missing_oracle` pivots the engine from *solving* the problem to
+*designing the fastest measurement probe/sensor that could create one* -
+no candidate may advance past Verify and no tier above
+`speculative`/`simulated`/`stress_tested` is claimed.
+
+```bash
+node cli.js contract             # print the stamped role contract (YAML)
+node cli.js contract json        # print it as JSON
+node cli.js cycle medicine 0     # run a cycle; the contract is stamped on the result and the dossier
+```
+
+### Python reference implementation (`infinity_ae/`, stdlib only)
+
+`infinity_ae/` mirrors the Role Contract, the `problem_spec` schema and the
+8-stage loop as a drop-in Python 3.10+ package (no external frameworks)
+for OpenCode/CLI/HTTP workers:
+
+```
+infinity_ae/
+  schemas.py   # role_contract + problem_spec + append-only negative archive (SHA-256 chained)
+  oracles.py   # external OracleAdapter Protocol + 5 domain stubs (stub:: receipts)
+  stages.py    # narrow stage contexts (Craft cannot see Falsify/oracles; only the router promotes confidence_tier)
+  router.py    # deterministic 8-stage state machine + override/safety gates
+  run_demo.py  # end-to-end 2-cycle HIV-1 smoke run on configurable_1e5_plus
+```
+
+The Python contract signs the **identical** FNV-1a 32-bit digest as the JS
+engine for the default contract, so both implementations stamp the same
+role contract:
+
+```bash
+python test/role_contract_test.py      # schema, red lines, JS<->Python hash cross-check
+python -m infinity_ae.run_demo         # 2-cycle in-silico demo; stub receipts are recorded but never promote a tier
+```
+
 ## Quick start
 
 ```bash
@@ -572,8 +643,11 @@ node cli.js universal triage "Build a perpetual motion machine of the first kind
 node cli.js universal isomorphisms "Drip irrigation under pressure drop and clogging"
 node cli.js universal portfolio   # slowest-clock-first field ranking
 node cli.js cycle medicine 0      # 8-stage closed-loop cycle + six-section dossier (withheld unless oracle-verified)
+node cli.js contract             # print the stamped role contract (engine/human mandate, authority matrix, red lines)
 node cli.js docs
-npm test                         # invariants + taxonomy + craft/infrastructure + simulation + universal + excellence-cycle tests
+npm test                         # invariants + taxonomy + craft/infrastructure + simulation + universal + excellence-cycle + role-contract tests
+python test/role_contract_test.py  # Role contract schema + JS<->Python hash cross-check
+python -m infinity_ae.run_demo   # 2-cycle in-silico demo (HIV-1); stub receipts never promote a tier
 ```
 
 ## Repository layout
@@ -634,6 +708,8 @@ src/
     learn.js            Stage 7 Learn: world-model prior updates, permanent archive, routing rules
     report.js           Stage 8 Report: six-section release-gated dossier + Markdown renderer
     cycle.js            8-stage orchestrator + cycle controller state machine + telemetry reopen
+    role-contract.js   auditable engine/human mandate: signed schema, authority matrix, red lines,
+                       mid-run override whitelist, portfolio split, missing-oracle pivot
     index.js            public API
   life.js               living-things catalog + human prototypes
   taxonomy.js           living taxonomy (identify/expand/research/discover/ingest)
@@ -651,6 +727,15 @@ test/
   sim.test.js           simulation phase tests
   universal.test.js     Universal Operating Stack tests (6 layers, adapters, negative ledger, dual-use gate)
   excellence-cycle.test.js  8-stage Excellence Cycle tests (controller, tiered funnel, falsify/verify/learn/report, closed loop, dossier)
+  role-contract.test.js  Role Contract tests (stamp, authority tiers, red lines, mid-run overrides, kill switch, missing-oracle pivot, artifacts, reporting)
+infinity_ae/
+  schemas.py            Python reference: role_contract + problem_spec + append-only negative archive (SHA-256 chained)
+  oracles.py            external OracleAdapter Protocol + 5 domain stubs (stub:: receipts, is_stub=True)
+  stages.py             narrow stage contexts + baseline in-silico stubs (Craft cannot see Falsify/oracles)
+  router.py             deterministic 8-stage state machine + override/safety gates
+  run_demo.py           end-to-end 2-cycle HIV-1 smoke run on configurable_1e5_plus (in-silico; no cure claim)
+test/
+  role_contract_test.py  Role contract schema + JS<->Python FNV-1a hash cross-check
 assets/
   logo-slot.txt         where the official Infinity Æ logo file goes
 docs/
@@ -659,18 +744,24 @@ docs/
 
 ## Status
 
-`v0.6.0` — the self-discovering, always-active core, Craft phase,
+`v0.7.0` - the self-discovering, always-active core, Craft phase,
 infrastructure planner, Simulation phase, evidence-capped Digital Twin / BIM
 track (`src/sim/twin.js`), the Universal Operating Stack (`src/universal/`)
 and the complete 8-stage closed-loop Excellence Cycle
 (`Frame -> Survey -> Craft -> Simulate -> Falsify -> Verify -> Learn -> Report`)
+plus the auditable **Role Contract** that locks the engine/human-lead
+relationship for every run (signed, hash-stamped, immutable red lines,
+mid-run override whitelist, portfolio split, missing-oracle pivot)
 are built and tested. The cycle adds a controller state machine with explicit
 compute/oracle budgets, tiered seeded simulation funnel, independent
 adversarial falsifier with ablation and safe-operating-envelope maps,
 version-locked blinded external-oracle verification (with EIG batch selection
 and kernel-checked formal-proof path), permanent negative-data archiving with
 prior dead-end exclusion, six-section release-gated dossiers and telemetry
-reopen hooks. The stack runs one
+reopen hooks. A stdlib-only Python reference (`infinity_ae/`) mirrors the
+Role Contract and the 8-stage loop and signs the identical FNV-1a 32-bit
+digest as the JS engine for the default contract, so external Python workers
+can run the same closed loop against the same signed authority. The stack runs one
 domain-agnostic 6-layer discovery core (feasibility triage and formalization,
 physics-anchored causal world model, cross-domain isomorphism engine,
 constraint-satisfying hybrid synthesis, adversarial red team and uncertainty

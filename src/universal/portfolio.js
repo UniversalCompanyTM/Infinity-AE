@@ -104,8 +104,8 @@ export function classifyPortfolioItem(item) {
   return "fast-loop-unblocker";
 }
 
-function allocateSlots(budget) {
-  const raw = PORTFOLIO_TIERS.map((t) => {
+function allocateSlots(budget, tiers = PORTFOLIO_TIERS) {
+  const raw = tiers.map((t) => {
     const exact = budget * t.targetShare;
     return { key: t.key, floor: Math.floor(exact), frac: exact - Math.floor(exact) };
   });
@@ -120,12 +120,51 @@ function allocateSlots(budget) {
 }
 
 /**
+ * Resolve allocation shares for the three portfolio tiers. Defaults preserve
+ * the historical 40/35/25 split; callers (e.g. the role contract) may pass a
+ * validated split keyed by tier key or camel/snake role-contract names.
+ */
+function resolveTiers(split) {
+  if (split === undefined || split === null) {
+    return {
+      tiers: PORTFOLIO_TIERS,
+      shares: Object.fromEntries(PORTFOLIO_TIERS.map((t) => [t.key, t.targetShare])),
+    };
+  }
+  if (typeof split !== "object" || Array.isArray(split)) throw new Error("portfolio split must be an object keyed by tier");
+  const aliases = {
+    "fast_feedback_unblockers": "fast-loop-unblocker", fast_feedback_unblockers: "fast-loop-unblocker",
+    "cross_field_tooling_multipliers": "tooling-multiplier", tooling_multipliers: "tooling-multiplier",
+    "long_horizon_moonshots": "moonshot", long_horizon_moonshots: "moonshot",
+  };
+  const shares = {};
+  for (const t of PORTFOLIO_TIERS) shares[t.key] = t.targetShare;
+  for (const [k, v] of Object.entries(split)) {
+    const key = TIER_ALIASES[String(k).toLowerCase()] ?? aliases[String(k).toLowerCase()] ?? null;
+    if (!key) throw new Error("unknown portfolio tier in split: " + k);
+    shares[key] = Number(v);
+  }
+  let sum = 0;
+  for (const t of PORTFOLIO_TIERS) {
+    const v = shares[t.key];
+    if (!Number.isFinite(v) || v < 0 || v > 1) throw new Error("portfolio split share for " + t.key + " must be in [0, 1]");
+    sum += v;
+  }
+  if (Math.abs(sum - 1) > 1e-9) throw new Error("portfolio split shares must sum to 1 (got " + sum + ")");
+  return {
+    tiers: PORTFOLIO_TIERS.map((t) => ({ ...t, targetShare: shares[t.key] })),
+    shares,
+  };
+}
+
+/**
  * Strict three-tier portfolio. `budget` is an integer number of allocation
  * slots. Moonshots without explicit kill criteria are not fundable.
  */
 export function portfolioPlan(items, opts = {}) {
   if (!Array.isArray(items)) throw new Error("portfolioPlan requires an array of items");
   const budget = Number.isInteger(opts.budget) && opts.budget >= 3 ? opts.budget : Math.max(3, items.length);
+  const { tiers: activeTiers, shares } = resolveTiers(opts.split ?? opts.targetShares ?? opts.target_shares ?? null);
   const seen = new Set();
   const eligibleByTier = Object.fromEntries(TIER_KEYS.map((k) => [k, []]));
   const rejectedMoonshots = [];
@@ -152,11 +191,11 @@ export function portfolioPlan(items, opts = {}) {
     eligibleByTier[key].sort((a, b) => b.score - a.score || String(a.id).localeCompare(String(b.id)));
   }
 
-  const slots = allocateSlots(budget);
+  const slots = allocateSlots(budget, activeTiers);
   const allocations = {};
   const selected = [];
   let underfilledSlots = 0;
-  for (const tier of PORTFOLIO_TIERS) {
+  for (const tier of activeTiers) {
     const chosen = eligibleByTier[tier.key].slice(0, slots[tier.key]);
     underfilledSlots += Math.max(0, slots[tier.key] - chosen.length);
     allocations[tier.key] = {
@@ -177,9 +216,10 @@ export function portfolioPlan(items, opts = {}) {
     underfilledSlots,
     rejectedMoonshots,
     rule: PORTFOLIO_RULE,
-    tiers: PORTFOLIO_TIERS.map((t) => ({ ...t })),
+    tiers: activeTiers.map((t) => ({ ...t })),
+    shares: { ...shares },
     statement: "Portfolio of " + selected.length + "/" + budget + " slot(s): "
-      + PORTFOLIO_TIERS.map((t) => t.label + " " + allocations[t.key].selectedCount + "/" + allocations[t.key].slots).join(", ")
+      + activeTiers.map((t) => t.label + " " + allocations[t.key].selectedCount + "/" + allocations[t.key].slots).join(", ")
       + (rejectedMoonshots.length ? "; " + rejectedMoonshots.length + " moonshot(s) rejected for missing kill criteria" : "")
       + (underfilledSlots ? "; " + underfilledSlots + " slot(s) intentionally left idle" : "") + ".",
   };

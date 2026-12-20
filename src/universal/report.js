@@ -9,6 +9,7 @@
 
 import { dualUseRiskFilter, authorizeDualUse, gatePhysicalSteps } from "./dual-use.js";
 import { UNIVERSAL_HARD_LIMIT } from "./formalize.js";
+import { resolveRoleContract, stampRoleContract, executionAuthorityForTier } from "./role-contract.js";
 import { round } from "./util.js";
 
 export const DOSSIER_VERSION = "1.0";
@@ -129,6 +130,9 @@ export function buildDossier(input = {}) {
   if (!spec || typeof spec !== "object") throw new Error("buildDossier requires a spec");
   if (!verification) throw new Error("buildDossier requires verification results");
   if (!learning) throw new Error("buildDossier requires learning results");
+  const roleContract = resolveRoleContract(options.roleContract ?? input.roleContract ?? null);
+  const roleStamp = stampRoleContract(roleContract);
+  const executionAuthority = executionAuthorityForTier(roleContract.operating_tier);
 
   const verifiedList = [...(verification.verifiedCandidates ?? [])]
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || a.id.localeCompare(b.id));
@@ -141,8 +145,18 @@ export function buildDossier(input = {}) {
     : null;
   const inFalsifySurvivors = !!candidateId && (falsification?.survivorIds ?? falsification?.survivors?.map((c) => c.id) ?? []).includes(candidateId);
   const inSimSurvivors = !!candidateId && (simulation?.survivors ?? []).some((c) => c.id === candidateId);
+  const hasAnyOracleEvidence = verification.outcomesProcessed > 0
+    || (verification.verifiedCandidates?.length ?? 0) > 0
+    || (verification.pending?.length ?? 0) > 0
+    || (verification.refuted?.length ?? 0) > 0;
+  // With an admissible oracle in place, surviving Falsify upgrades the tier.
+  // When no admissible external oracle exists yet, no upgrade is allowed.
+  const oracleEvidenceAvailable = hasAnyOracleEvidence || verification.oracleAvailable !== false;
   const confidenceTier = candidate
-    ? candidateConfidenceTier(verificationRecord, { inFalsifySurvivors, inSimSurvivors })
+    ? candidateConfidenceTier(verificationRecord, {
+        inFalsifySurvivors: inFalsifySurvivors && oracleEvidenceAvailable,
+        inSimSurvivors: inSimSurvivors && !inFalsifySurvivors,
+      })
     : "speculative";
   const dualUseGate = resolveDualUse(candidate, options);
   const safetyFreeze = learning.route?.nextStage === "human-safety-board" || learning.route?.frozen === true;
@@ -332,6 +346,8 @@ export function buildDossier(input = {}) {
   };
 
   const dossier = {
+    role_contract: roleContract,
+    role_contract_stamp: roleStamp,
     type: "excellence-dossier",
     dossierId: "dossier:" + runId + ":" + round + ":" + (candidateId ?? "none"),
     runId, round, version: DOSSIER_VERSION,
@@ -351,6 +367,9 @@ export function buildDossier(input = {}) {
       physicalStepsEmitted,
       steps: physicalSteps,
       withheldStepCount,
+      operatingTier: roleContract.operating_tier,
+      executionAuthority,
+      physicalStepsExecutedByEngine: false,
       statement: releaseAllowed
         ? "Release gate passed: external verification and dual-use clearance satisfied; " + physicalSteps.length + " bounded physical/handoff step(s) released with telemetry hooks."
         : "Release gate WITHHELD: " + (withheldReasons.join(" | ") || "not all gates satisfied") + ". Hold deployment and resolve reasons before any physical step.",
@@ -375,6 +394,14 @@ export function renderDossierMarkdown(dossier) {
   const add = (x = "") => L.push(x);
   add("# Infinity Æ — Excellence Dossier");
   add("");
+  const rc = dossier.role_contract;
+  if (rc) {
+    add("> **Role contract:** " + rc.engine_name + " v" + rc.version + " | tier `" + rc.operating_tier
+      + "` | verbosity `" + rc.reporting_format?.verbosity + "` | hash `" + rc.hash + "`");
+    add("> " + (dossier.role_contract_stamp?.statement ?? ""));
+    add("> Execution authority: handoff artifacts only; the engine never executes physical, lab or deployment steps. " + REPORT_HARD_LIMIT);
+    add("");
+  }
   add("- Dossier: `" + dossier.dossierId + "` (v" + dossier.version + ")");
   add("- Field: **" + dossier.domain + "** | Problem: `" + dossier.problemId + "`");
   add("- Candidate: `" + (dossier.candidateId ?? "none") + "`");

@@ -18,10 +18,12 @@ export const LEARN_HARD_LIMIT = "Learning updates structured priors and archives
 export const ROUTING_RULES = Object.freeze({
   on_frame_infeasible: "reframe_to_legal_bound | halt_and_log",
   on_no_eligible_candidates: "revise_frame_or_constraints -> frame",
+  on_human_kill_switch: "halt_branch_immediately",
   on_simulate_fail: "archive_negative -> learn -> craft",
   on_falsify_break: "if minor_edge -> craft | if core_flaw -> learn -> survey",
+  on_missing_oracle: "pivot_to_oracle_design (design fastest measurement probe/sensor; no verification claim)",
   on_verify_mismatch: "update_world_model -> learn -> (survey | craft)",
-  on_verify_stagnation: "if info_gain_below_floor -> terminate_branch",
+  on_verify_stagnation: "if info_gain_below_floor -> halt_and_escalate",
   on_verify_pending: "schedule_physical_oracle_batch -> verify",
   on_budget_exhausted: "halt_branch_or_resume_with_new_budget",
   on_dual_use_flag: "freeze_release -> human_safety_board",
@@ -71,6 +73,7 @@ function buildRoute(ctx) {
     verifiedCandidates, refuted, pending, falsifySurvivors, simSurvivors,
     killEntries, dualUseFlagged, verification, simulation, craft, maxEig,
     infoGainFloor, oracleBatchAvailable, remainingOracleBatches, remainingComputeUnits,
+    oracleAvailable,
   } = ctx;
 
   const flags = [];
@@ -95,6 +98,14 @@ function buildRoute(ctx) {
       nextStage: "report", action: "advance_to_report_and_telemetry",
       terminated: false, frozen: false, awaitingExternalOracle: false,
       reason: verifiedCandidates.length + " candidate(s) passed externally verified criteria (" + verifiedCandidates.map((c) => c.id).join(", ") + "); advance to release-gated Report and wire telemetry.",
+    };
+  }
+  if (oracleAvailable === false) {
+    return {
+      ...routeBase, rule: "on_missing_oracle", ruleText: ROUTING_RULES.on_missing_oracle,
+      nextStage: "halt", action: "pivot_to_oracle_design",
+      terminated: false, frozen: false, awaitingExternalOracle: false, awaitingOracleDesign: true,
+      reason: "No admissible external oracle exists yet for this problem; solving pauses and Verify pivots to designing the fastest measurement probe/sensor. No candidate can advance past Verify or be claimed as verified until that oracle exists.",
     };
   }
   if (refuted.length > 0) {
@@ -361,6 +372,7 @@ export function learnFromCycle(input = {}) {
     maxEig: Number(verification.maxExpectedInformationGain) || 0,
     infoGainFloor,
     oracleBatchAvailable: opts.oracleBatchAvailable !== false,
+    oracleAvailable: opts.oracleAvailable !== false,
     remainingOracleBatches: opts.remainingOracleBatches,
     remainingComputeUnits: opts.remainingComputeUnits,
   });

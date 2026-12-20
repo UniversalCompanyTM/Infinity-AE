@@ -343,7 +343,7 @@ async function main() {
   if (cmd === "cycle") {
     const u = await import("./src/universal/index.js");
     banner();
-    const field = arg1 ?? "medicine";
+    const field = arg1 ?? "software-formal-math";
     const round = Number(arg2 ?? 0);
     const out = u.runExcellenceCycle({ domain: field, round });
     printExcellenceCycle(out);
@@ -353,6 +353,21 @@ async function main() {
       const dossierPath = resolve(outDir + "/excellence-dossier-" + out.domain + "-r" + round + ".md");
       await writeFile(dossierPath, u.renderDossierMarkdown(out.report), "utf8");
       console.log("\nSix-section dossier written: " + dossierPath);
+    }
+    return;
+  }
+
+  // ---- Role contract: auditable engine/human mandate ----
+  if (cmd === "contract") {
+    const u = await import("./src/universal/index.js");
+    banner();
+    const c = u.createRoleContract();
+    if (arg1 === "json") {
+      console.log(JSON.stringify(c, null, 2));
+    } else {
+      process.stdout.write(u.renderRoleContractYaml(c));
+      console.log("");
+      console.log(u.stampRoleContract(c).statement);
     }
     return;
   }
@@ -688,7 +703,53 @@ function printUniversalCycle(report) {
 }
 
 function printExcellenceCycle(r) {
-  console.log("\n=== EXCELLENCE CYCLE (8-stage closed loop): " + r.domain + " | run " + r.runId + " | cycle " + r.cycleIndex + " ===");
+  if (r.role_contract?.reporting_format?.verbosity === "concise_gate_deltas") printExcellenceCycleConcise(r);
+  else printExcellenceCycleDetailed(r);
+}
+
+function printCycleRoleHeader(r) {
+  const rc = r.role_contract;
+  if (rc) {
+    console.log("Role contract: " + rc.engine_name + " v" + rc.version + " | tier " + rc.operating_tier
+      + " | verbosity " + rc.reporting_format?.verbosity + " | hash " + rc.hash + " | locked=" + rc.locked);
+  }
+}
+
+function printExcellenceCycleConcise(r) {
+  console.log("\n=== EXCELLENCE CYCLE (8-stage closed loop): " + (r.domain ?? "n/a") + " | run " + r.runId + " | cycle " + r.cycleIndex + " ===");
+  printCycleRoleHeader(r);
+  if (r.stopped) {
+    console.log("Stopped at " + r.stoppedAt + ": " + r.reason);
+    console.log("Hard limit: " + r.hardLimit);
+    return;
+  }
+  console.log(r.statement);
+  console.log("\nGate deltas:");
+  for (const g of r.reporting?.gateDeltas ?? []) {
+    console.log("  " + g.gate + ". " + g.stage + " [" + g.status + "]: " + g.summary);
+  }
+  if (r.oracleDesign) console.log("\nOracle gap -> probe design: " + r.oracleDesign.statement);
+  if (r.escalation?.required) {
+    console.log("\nEscalation: trigger=" + r.escalation.trigger + " | action=" + r.escalation.action + " | human decision required=" + r.escalation.humanDecisionRequired);
+  }
+  console.log("\nVerdict: release " + r.report.release.status + " | confidence " + r.confidenceTier
+    + " | required artifacts complete=" + (r.reporting?.artifactsComplete === true));
+  for (const reason of r.report.release.withheldReasons) console.log("  withheld: " + reason);
+  if (r.report.release.allowed) {
+    console.log("  handoff steps (" + r.role_contract.operating_tier + ", execution by human/external team only):");
+    for (const step of r.report.release.steps) console.log("    - " + step);
+  }
+  console.log("\nController: stage " + r.controller.current_stage + " | status " + r.controller.status + " | next cycle " + r.controller.cycle_index
+    + " | compute left " + r.controller.compute_and_lab_budget.remaining_compute_units
+    + " | oracle batches left " + r.controller.compute_and_lab_budget.remaining_oracle_batches);
+  console.log("Checks: " + (r.checks.ok ? "all passed" : "FAILED " + Object.entries(r.checks).filter(([k, v]) => k !== "ok" && !v).map(([k]) => k).join(", ")));
+  console.log("Hard limit: " + r.hardLimit);
+  process.stdout.write("\n" + r.roleHardLimit + "\n");
+}
+
+function printExcellenceCycleDetailed(r) {
+  console.log("\n=== EXCELLENCE CYCLE (8-stage closed loop): " + (r.domain ?? "n/a") + " | run " + r.runId + " | cycle " + r.cycleIndex + " ===");
+  printCycleRoleHeader(r);
   if (r.stopped) {
     console.log("Stopped at " + r.stoppedAt + ": " + r.reason);
     console.log("Hard limit: " + r.hardLimit);
@@ -716,9 +777,13 @@ function printExcellenceCycle(r) {
   for (const k of r.falsify.killed) console.log("    KILLED [" + k.flawClass + "] " + k.candidateId + ": " + (k.reasons[0] ?? "counterexample"));
   for (const s of r.falsify.survivors.slice(0, 4)) console.log("    SURVIVED " + s.id + " (boundary warnings: " + (s.falsify?.boundaryWarnings?.length ?? 0) + ", zero-margin layers: " + (s.falsify?.ablation?.zeroMarginLayers?.length ?? 0) + ")");
   console.log("\n6 Verify: " + r.verify.statement);
-  console.log("    protocol " + r.verify.protocol.id + " v" + r.verify.protocol.version + " hash " + r.verify.protocol.protocolHash + " locked=" + r.verify.protocol.locked + " blinded=" + r.verify.protocol.blinded);
-  console.log("    statuses: " + Object.entries(r.verify.byCandidate).map(([id, v]) => id + "=" + v.status).join(" | ") || "none");
-  if (r.verify.discrepancies.length) console.log("    discrepancies: " + r.verify.discrepancies.length);
+  if (r.verify.protocol) {
+    console.log("    protocol " + r.verify.protocol.id + " v" + r.verify.protocol.version + " hash " + r.verify.protocol.protocolHash + " locked=" + r.verify.protocol.locked + " blinded=" + r.verify.protocol.blinded);
+    console.log("    statuses: " + Object.entries(r.verify.byCandidate).map(([id, v]) => id + "=" + v.status).join(" | ") || "none");
+    if (r.verify.discrepancies.length) console.log("    discrepancies: " + r.verify.discrepancies.length);
+  } else if (r.oracleDesign) {
+    console.log("    oracle gap: pivoted to probe/sensor design; no verification claim; no oracle batch consumed");
+  }
   console.log("\n7 Learn: world model " + r.learn.worldUpdate.previousVersion + " -> " + r.learn.worldUpdate.version
     + " | edge priors updated " + r.learn.worldUpdate.edgeConfidenceChanges.length + " | " + r.learn.negativeArchive.statement);
   console.log("    route: " + r.route.rule + " -> " + r.route.nextStage + " (" + r.route.action + ")");
@@ -781,7 +846,12 @@ function helpText() {
     "  node cli.js universal isomorphisms <text> Cross-domain structural motif match (hypothesis only, not proof)",
     "  node cli.js universal portfolio          Field clock ranking (slowest clock first)",
     "  node cli.js cycle [field] [round]       Run the 8-stage closed-loop Excellence Cycle (Frame..Report) + write six-section dossier",
+    "  node cli.js contract [json]              Print the stamped role contract (engine/human mandate, authority matrix, red lines)",
     "  node cli.js docs                         Print documentation",
+    "",
+    "Python reference (stdlib only, no external frameworks):",
+    "  python test/role_contract_test.py      Role contract schema + JS<->Python hash cross-check",
+    "  python -m infinity_ae.run_demo         2-cycle HIV-1 demo: in-silico loop + stub-oracle boundary",
     "",
   ].join("\n");
 }
