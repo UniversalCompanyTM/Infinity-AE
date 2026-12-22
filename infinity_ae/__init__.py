@@ -63,6 +63,7 @@ from .schemas import (
     Verbosity,
     to_json,
     to_plain,
+    utc_now_iso,
 )
 from .stages import (
     CraftStageStub,
@@ -91,10 +92,27 @@ from .claim_graph import ClaimGraph, AssumptionEdge, ClaimNode
 from .sandbox import SandboxConfig, SandboxResult, SandboxEnvironment
 from .scheduler import ScheduledJob, Scheduler
 from .before_frame import BeforeFrameContext, BeforeFrameOutcome, BeforeFrameTriage
+from .actuation import ActuationRequest, ActuationResult, ActuationEngine
+from .inventory import Resource, ResourceAllocation, ResourceInventory
+from .invention_ledger import InventionRecord, InventionCharge, InventionLedger
+from .discovery_portal import GapOpportunity, CrossFieldInsight, DiscoveryPortal
+from .debate import JudgePosition, DebateRound, DebateVerdict, DebatePortal
+from .interaction_portal import (
+    HumanContribution,
+    InfinityResponse,
+    InteractionPortal,
+)
+from .data_store import DataRecord, DataStore, ACCESS_PUBLIC, ACCESS_RESTRICTED, ACCESS_TOP_SECRET
+from .advanced_sim import (
+    SimulationInterval,
+    SensitivityResult,
+    SimulationResult,
+    AdvancedSimulator,
+)
 
 __all__ = [
+    # schemas
     "ActionSpace",
-    "AgriFieldOracleStub",
     "AppendOnlyNegativeArchive",
     "AssumptionEdge",
     "AuthorityMatrix",
@@ -121,8 +139,15 @@ __all__ = [
     "FeasibilityClass",
     "FrameStageDefault",
     "HardConstraints",
+    "HumanContribution",
     "HumanOverrides",
     "InfinityAERouter",
+    "InfinityResponse",
+    "InteractionPortal",
+    "InventionCharge",
+    "InventionLedger",
+    "InventionRecord",
+    "JudgePosition",
     "LeanProofOracleStub",
     "LearnStageStub",
     "MaterialsSynthOracleStub",
@@ -131,6 +156,7 @@ __all__ = [
     "MissingOracleError",
     "NegativeArchiveEntry",
     "ObjectiveMetrics",
+    "OperatingTier",
     "OracleCalibrationRecord",
     "OracleCalibrationRegistry",
     "OracleAdapter",
@@ -140,13 +166,16 @@ __all__ = [
     "PhysicalOracleSpec",
     "PopulationScale",
     "PortfolioSplit",
-    "ProblemSpec",
-    "ProblemSource",
     "ProblemDiscoveryEngine",
+    "ProblemSource",
+    "ProblemSpec",
     "RecordedSourceAdapter",
     "ReportDossier",
     "ReportStageDefault",
     "ReportingFormat",
+    "Resource",
+    "ResourceAllocation",
+    "ResourceInventory",
     "RoleContract",
     "RoutingRules",
     "RunStatus",
@@ -156,6 +185,9 @@ __all__ = [
     "ScheduledJob",
     "Scheduler",
     "SimulateStageStub",
+    "SensitivityResult",
+    "SimulationInterval",
+    "SimulationResult",
     "Stage",
     "StateSpace",
     "SurveyStageStub",
@@ -164,6 +196,25 @@ __all__ = [
     "VerifyStageDefault",
     "WetLabBioAssayOracleStub",
     "default_stub_calibration",
+    # new module classes
+    "ActuationEngine",
+    "ActuationRequest",
+    "ActuationResult",
+    "AdvancedSimulator",
+    "CrossFieldInsight",
+    "DataRecord",
+    "DataStore",
+    "DebatePortal",
+    "DebateRound",
+    "DebateVerdict",
+    "DiscoveryPortal",
+    "GapOpportunity",
+    # access levels
+    "ACCESS_PUBLIC",
+    "ACCESS_RESTRICTED",
+    "ACCESS_TOP_SECRET",
+    # utilities
     "to_json",
     "to_plain",
+    "utc_now_iso",
 ]

@@ -108,6 +108,47 @@ from infinity_ae.before_frame import (  # noqa: E402
     BeforeFrameOutcome,
     BeforeFrameTriage,
 )
+from infinity_ae.actuation import (  # noqa: E402
+    ActuationEngine,
+    ActuationRequest,
+    ActuationResult,
+)
+from infinity_ae.inventory import (  # noqa: E402
+    Resource,
+    ResourceInventory,
+)
+from infinity_ae.invention_ledger import (  # noqa: E402
+    InventionRecord,
+    InventionCharge,
+    InventionLedger,
+)
+from infinity_ae.discovery_portal import (  # noqa: E402
+    GapOpportunity,
+    CrossFieldInsight,
+    DiscoveryPortal,
+)
+from infinity_ae.debate import (  # noqa: E402
+    JudgePosition,
+    DebatePortal,
+)
+from infinity_ae.interaction_portal import (  # noqa: E402
+    HumanContribution,
+    InfinityResponse,
+    InteractionPortal,
+)
+from infinity_ae.data_store import (  # noqa: E402
+    DataRecord,
+    DataStore,
+    ACCESS_PUBLIC,
+    ACCESS_RESTRICTED,
+    ACCESS_TOP_SECRET,
+)
+from infinity_ae.advanced_sim import (  # noqa: E402
+    SimulationInterval,
+    SensitivityResult,
+    SimulationResult,
+    AdvancedSimulator,
+)
 
 PASS = 0
 FAIL = 0
@@ -534,6 +575,34 @@ def test_claim_graph_active_claims_exclude_falsified():
     assert c2.claim_id not in active_ids
 
 
+def test_claim_graph_cross_field_falsification_cascade():
+    graph = ClaimGraph()
+    # Medicine claim depends on an engineering assumption
+    m_claim = graph.add_claim(
+        claim="LNP delivery reaches target tissue",
+        confidence=0.75,
+        assumption_ids=(),
+    )
+    eng_assump = graph.add_assumption(
+        assumption="Vascular pressure model applies to capillary bed",
+        strength=0.7,
+        source_claim_id=m_claim.claim_id,
+    )
+    bio_claim = graph.add_claim(
+        claim="Therapeutic concentration achieved",
+        confidence=0.65,
+        assumption_ids=(eng_assump.assumption_id,),
+    )
+    # Falsify the engineering assumption
+    affected = graph.falsify_assumption(eng_assump.assumption_id, "eng-rig-001")
+    assert m_claim.claim_id not in affected  # m_claim has no assumptions
+    assert bio_claim.claim_id in affected  # bio_claim depends on eng_assump
+    active = graph.active_claims()
+    active_ids = {c.claim_id for c in active}
+    assert m_claim.claim_id in active_ids
+    assert bio_claim.claim_id not in active_ids
+
+
 # ---------------------------------------------------------------------------
 # Sandbox: deterministic, pinned, replayable execution
 # ---------------------------------------------------------------------------
@@ -639,6 +708,431 @@ def test_before_frame_accepts_clean_goal():
     assert outcome.triage_decision == "accept"
 
 
+# ---------------------------------------------------------------------------
+# Actuation: real-world steps under human authorization
+# ---------------------------------------------------------------------------
+
+def test_actuation_engine_gates():
+    from infinity_ae.schemas import RoleContract
+    contract = RoleContract()
+    engine = ActuationEngine(contract)
+    req = engine.request_actuation(
+        step_description="Run wet-lab assay batch 001",
+        scope="wet_lab_assay_batch_001",
+        cost_ceiling_usd=5000.0,
+        duration_seconds=3600,
+        oracle_tier_required="tier_3_ground_truth",
+        dual_use_cleared=True,
+    )
+    assert req.dual_use_cleared is True
+    assert req.authorization_phrase is None
+
+    # Authorize with exact phrase
+    ok = engine.authorize(
+        req.request_id,
+        human_name="Dr. Lead",
+        authorization_phrase="I authorize this bounded research step",
+    )
+    assert ok is True
+
+    # Execute within cost ceiling
+    result = engine.execute(
+        req.request_id,
+        executor_fn=lambda: {"assay_passed": True},
+        cost_usd=100.0,
+    )
+    assert result.success is True
+    assert result.output["assay_passed"] is True
+
+
+def test_actuation_unauthorized_rejected():
+    from infinity_ae.schemas import RoleContract
+    contract = RoleContract()
+    engine = ActuationEngine(contract)
+    req = engine.request_actuation(
+        step_description="Test step",
+        scope="test_scope",
+        cost_ceiling_usd=100.0,
+        duration_seconds=60,
+        oracle_tier_required="tier_1_fast_cheap",
+        dual_use_cleared=True,
+    )
+    # Wrong phrase
+    ok = engine.authorize(
+        req.request_id,
+        human_name="Dr. Lead",
+        authorization_phrase="not the right phrase",
+    )
+    assert ok is False
+
+    # Execute without authorization should fail
+    result = engine.execute(
+        req.request_id,
+        executor_fn=lambda: {"x": 1},
+        cost_usd=10.0,
+    )
+    assert result.success is False
+    assert result.error == "not_authorized"
+
+
+# ---------------------------------------------------------------------------
+# Resource inventory
+# ---------------------------------------------------------------------------
+
+def test_resource_inventory_registers():
+    inv = ResourceInventory()
+    inv.register(Resource(
+        resource_id="wetlab-001",
+        name="Primary CD4 Latent Cell Assay",
+        resource_type="wet_lab",
+        domain=("medicine",),
+        capacity_units=10.0,
+        cost_per_unit_usd=500.0,
+        availability={"mon": 1.0, "tue": 1.0, "wed": 1.0, "thu": 1.0, "fri": 1.0},
+        dual_use_classification="restricted",
+        location="Building A",
+        contact="dr.lead@lab.org",
+    ))
+    r = inv.get("wetlab-001")
+    assert r is not None
+    assert r.dual_use_classification == "restricted"
+    assert inv.available_capacity("wetlab-001", "mon") == 10.0
+
+
+def test_resource_inventory_top_secret():
+    inv = ResourceInventory()
+    inv.register(Resource(
+        resource_id="ts-001",
+        name="Containment Lab Level 4",
+        resource_type="wet_lab",
+        domain=("medicine",),
+        capacity_units=1.0,
+        cost_per_unit_usd=10000.0,
+        availability={"mon": 0.5},
+        dual_use_classification="top_secret",
+    ))
+    ts = inv.list_top_secret()
+    assert len(ts) == 1
+    assert ts[0].resource_id == "ts-001"
+
+
+# ---------------------------------------------------------------------------
+# Invention ledger
+# ---------------------------------------------------------------------------
+
+def test_invention_ledger_register_and_charge():
+    ledger = InventionLedger()
+    inv = ledger.register_invention(
+        candidate_id="cand-001",
+        title="Multiplex LNP HIV Reservoir",
+        field="medicine",
+        description="CD4-ligand LNP with 4 guides and epigenetic lock",
+        estimated_cost_usd=250000.0,
+        estimated_value_usd=5000000.0,
+        risk_adjusted_return=0.65,
+        confidence_tier="stress_tested",
+        requires_physical_validation=True,
+    )
+    assert inv.invention_id.startswith("inv-")
+    assert inv.requires_physical_validation is True
+
+    charge = ledger.present_charge(
+        invention_id=inv.invention_id,
+        charge_breakdown={"lab_costs": 150000.0, "compute": 50000.0, "personnel": 50000.0},
+        rationale="Bounded wet-lab validation + regulatory path",
+    )
+    assert charge.charge_usd == 250000.0
+    assert charge.accepted is False
+
+
+def test_invention_charge_accept():
+    ledger = InventionLedger()
+    inv = ledger.register_invention(
+        candidate_id="cand-002",
+        title="Test Invention",
+        field="engineering",
+        description="Test",
+        estimated_cost_usd=10000.0,
+        estimated_value_usd=50000.0,
+        risk_adjusted_return=0.5,
+        confidence_tier="simulated",
+        requires_physical_validation=False,
+    )
+    charge = ledger.present_charge(
+        invention_id=inv.invention_id,
+        charge_breakdown={"materials": 10000.0},
+        rationale="Prototype build",
+    )
+    ok = ledger.accept_charge(inv.invention_id, accepted_by="Dr. Lead")
+    assert ok is True
+    assert charge.accepted is True
+    assert charge.accepted_by == "Dr. Lead"
+    assert ledger.get_invention(inv.invention_id).status == "funded"
+
+
+# ---------------------------------------------------------------------------
+# Discovery portal
+# ---------------------------------------------------------------------------
+
+def test_discovery_portal_gaps():
+    portal = DiscoveryPortal()
+    gap = portal.register_gap(
+        field="materials",
+        title="Earth-abundant solid-state electrolyte",
+        description="No known material meets all cycle-life and safety targets",
+        why_missing="Requires simultaneous optimization of conductivity and stability",
+        domain=Domain.MATERIALS,
+        attempted_before=True,
+        prior_failures=("neg-001",),
+        potential_impact="high",
+        estimated_clock_speed="slow",
+        confidence=0.7,
+        suggested_first_step="Survey materials literature",
+    )
+    assert gap.gap_id.startswith("gap-")
+    materials_gaps = portal.gaps_by_field("materials")
+    assert len(materials_gaps) == 1
+
+
+def test_discovery_portal_insight():
+    portal = DiscoveryPortal()
+    insight = portal.register_insight(
+        source_field="engineering",
+        target_field="medicine",
+        connection="Optimal transport under pressure drop maps to LNP distribution in tissue",
+        evidence_strength=0.6,
+        hypothesis="Vascular engineering principles can improve LNP delivery",
+    )
+    assert insight.insight_id.startswith("insight-")
+    insights = portal.all_insights()
+    assert len(insights) == 1
+
+
+# ---------------------------------------------------------------------------
+# Debate portal: multi-judge verification
+# ---------------------------------------------------------------------------
+
+def test_debate_portal_promotion():
+    portal = DebatePortal()
+    judges = (
+        JudgePosition(
+            judge_id="judge-1",
+            judge_type="adversarial_critic",
+            position="support",
+            reasoning="Candidate survived all adversarial scenarios",
+            evidence_refs=("exp-001",),
+            confidence=0.85,
+        ),
+        JudgePosition(
+            judge_id="judge-2",
+            judge_type="domain_expert",
+            position="support",
+            reasoning="Mechanism is sound and bounded",
+            evidence_refs=("exp-002",),
+            confidence=0.9,
+        ),
+    )
+    round_obj = portal.open_debate(
+        topic="promote-cand-001-to-oracle_verified",
+        judge_positions=judges,
+    )
+    assert round_obj.consensus == "promote"
+    assert round_obj.winning_confidence is not None
+
+    verdict = portal.render_verdict("promote-cand-001-to-oracle_verified")
+    assert verdict.promoted is True
+    assert verdict.final_confidence is not None
+
+
+def test_debate_portal_requires_more_evidence():
+    portal = DebatePortal()
+    judges = (
+        JudgePosition(
+            judge_id="judge-1",
+            judge_type="adversarial_critic",
+            position="require_more_evidence",
+            reasoning="Insufficient replication",
+            evidence_refs=(),
+            confidence=0.4,
+        ),
+    )
+    round_obj = portal.open_debate(
+        topic="promote-cand-002",
+        judge_positions=judges,
+    )
+    assert round_obj.consensus == "require_more_evidence"
+
+
+# ---------------------------------------------------------------------------
+# Interaction portal: human Æ interface
+# ---------------------------------------------------------------------------
+
+def test_interaction_portal_drop_and_respond():
+    portal = InteractionPortal()
+    contrib = portal.drop_contribution(
+        human_name="Dr. Researcher",
+        contribution_type="idea",
+        content="Use epigenetic lock as backup to CRISPR",
+        domain_field="medicine",
+        confidence=0.8,
+    )
+    assert contrib.responded is False
+
+    response = portal.respond(
+        contribution_id=contrib.contribution_id,
+        response_type="accepted",
+        message="Infinity Æ accepts this as a viable backup mechanism",
+        suggested_next_steps=("simulate lock efficacy", "falsify escape scenarios"),
+        confidence_in_response=0.85,
+    )
+    assert response.response_type == "accepted"
+    updated = portal.get_contribution(contrib.contribution_id)
+    assert updated.responded is True
+
+
+def test_interaction_portal_brainstorm():
+    portal = InteractionPortal()
+    contrib = portal.drop_contribution(
+        human_name="Dr. Researcher",
+        contribution_type="thought",
+        content="What if we combine LNP with viral vectors?",
+        domain_field="medicine",
+    )
+    response = portal.brainstorm(
+        contribution_id=contrib.contribution_id,
+        seed_idea="LNP + viral vector combination",
+        variants=(
+            "LNP prime, viral vector boost",
+            "Viral vector prime, LNP boost",
+            "Simultaneous co-delivery",
+        ),
+    )
+    assert response.response_type == "brainstormed"
+    assert len(response.suggested_next_steps) == 3
+
+
+# ---------------------------------------------------------------------------
+# Data store: tiered access
+# ---------------------------------------------------------------------------
+
+def test_data_store_tiers():
+    store = DataStore()
+    public = store.store(
+        title="Public simulation result",
+        content={"result": "stress_tested"},
+        access_level=ACCESS_PUBLIC,
+        field="medicine",
+    )
+    restricted = store.store(
+        title="Restricted assay data",
+        content={"result": "positive"},
+        access_level=ACCESS_RESTRICTED,
+        field="medicine",
+        classification_reason="Contains unpublished assay details",
+    )
+    top_secret = store.store(
+        title="Sensitive dual-use design",
+        content={"design": "redacted"},
+        access_level=ACCESS_TOP_SECRET,
+        field="medicine",
+        classification_reason="Dual-use: pathogen enhancement potential",
+        requires_safety_board=True,
+    )
+
+    # Public is accessible to all
+    r = store.retrieve(public.record_id, requester_clearance=ACCESS_PUBLIC)
+    assert r is not None
+
+    # Restricted needs at least restricted clearance
+    r = store.retrieve(restricted.record_id, requester_clearance=ACCESS_PUBLIC)
+    assert r is None
+    r = store.retrieve(restricted.record_id, requester_clearance=ACCESS_RESTRICTED)
+    assert r is not None
+
+    # Top secret needs top secret clearance
+    r = store.retrieve(top_secret.record_id, requester_clearance=ACCESS_RESTRICTED)
+    assert r is None
+
+
+def test_data_store_top_secret_release():
+    store = DataStore()
+    rec = store.store(
+        title="Top secret design",
+        content={"redacted": True},
+        access_level=ACCESS_TOP_SECRET,
+        field="medicine",
+        classification_reason="Dual-use weaponization risk",
+        requires_safety_board=True,
+    )
+    # Without safety board authorization, cannot release
+    ok = store.release_top_secret(
+        rec.record_id,
+        safety_board_name="Safety Board",
+        authorization_phrase="wrong phrase",
+    )
+    assert ok is False
+
+    # With correct phrase, release succeeds
+    ok = store.release_top_secret(
+        rec.record_id,
+        safety_board_name="Safety Board",
+        authorization_phrase="I authorize this bounded research step",
+    )
+    assert ok is True
+    updated = store.retrieve(rec.record_id, requester_clearance=ACCESS_TOP_SECRET)
+    assert updated.released is True
+    assert updated.released_by == "Safety Board"
+
+
+# ---------------------------------------------------------------------------
+# Advanced simulator: rule/grammar-based, no neural networks
+# ---------------------------------------------------------------------------
+
+def test_advanced_simulator_deterministic():
+    sim = AdvancedSimulator()
+    sim.register_model(
+        model_name="lnp_delivery_v1",
+        grammar={
+            "tissue_concentration": {
+                "formula": "linear",
+                "coefficients": {"dose": 0.8, "ligand_affinity": 0.5},
+                "uncertainty": 0.15,
+                "confidence": 0.8,
+                "unit": "nM",
+            },
+        },
+        applicability_domain="CD4+ T cells, in vitro",
+        failure_modes=("ligand_degradation",),
+    )
+    r1 = sim.simulate(model_name="lnp_delivery_v1", inputs={"dose": 100.0, "ligand_affinity": 0.9})
+    r2 = sim.simulate(model_name="lnp_delivery_v1", inputs={"dose": 100.0, "ligand_affinity": 0.9})
+    assert r1.deterministic_hash == r2.deterministic_hash
+    assert r1.outputs["tissue_concentration"].mean == r2.outputs["tissue_concentration"].mean
+
+
+def test_advanced_simulator_intervals():
+    sim = AdvancedSimulator()
+    sim.register_model(
+        model_name="test_model",
+        grammar={
+            "output_a": {
+                "formula": "linear",
+                "coefficients": {"x": 2.0},
+                "uncertainty": 0.2,
+                "confidence": 0.75,
+            },
+        },
+        applicability_domain="test domain",
+    )
+    result = sim.simulate(model_name="test_model", inputs={"x": 50.0})
+    out = result.outputs["output_a"]
+    assert out.mean == 100.0
+    assert out.lower < out.mean < out.upper
+    assert out.confidence == 0.75
+    assert result.residual_uncertainty >= 0.0
+    assert result.deterministic_hash is not None
+
+
 def main():
     print("\ninfinity_ae (Python reference contract) tests\n")
     check("role contract defaults match confirmed settings", test_role_contract_defaults_match_confirmed_settings)
@@ -672,6 +1166,23 @@ def main():
     check("before frame rejects hard law violation", test_before_frame_rejects_hard_law_violation)
     check("before frame reframes negative index match", test_before_frame_reframes_negative_index_match)
     check("before frame accepts clean goal", test_before_frame_accepts_clean_goal)
+    check("actuation engine gates", test_actuation_engine_gates)
+    check("actuation unauthorized rejected", test_actuation_unauthorized_rejected)
+    check("resource inventory registers", test_resource_inventory_registers)
+    check("resource inventory top secret", test_resource_inventory_top_secret)
+    check("invention ledger register and charge", test_invention_ledger_register_and_charge)
+    check("invention charge accept", test_invention_charge_accept)
+    check("discovery portal gaps", test_discovery_portal_gaps)
+    check("discovery portal insight", test_discovery_portal_insight)
+    check("claim graph cross-field falsification cascade", test_claim_graph_cross_field_falsification_cascade)
+    check("debate portal promotion", test_debate_portal_promotion)
+    check("debate portal requires more evidence", test_debate_portal_requires_more_evidence)
+    check("interaction portal drop and respond", test_interaction_portal_drop_and_respond)
+    check("interaction portal brainstorm", test_interaction_portal_brainstorm)
+    check("data store tiers", test_data_store_tiers)
+    check("data store top secret release", test_data_store_top_secret_release)
+    check("advanced simulator deterministic", test_advanced_simulator_deterministic)
+    check("advanced simulator intervals", test_advanced_simulator_intervals)
     print("\n" + str(PASS) + " passed, " + str(FAIL) + " failed.")
     sys.exit(1 if FAIL else 0)
 

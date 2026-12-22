@@ -616,6 +616,14 @@ infinity_ae/
   stages.py             # narrow stage contexts (Craft cannot see Falsify/oracles; only the router promotes confidence_tier)
   router.py             # deterministic 8-stage state machine + override/safety gates
   run_demo.py           # end-to-end 2-cycle HIV-1 smoke run on configurable_1e5_plus
+  actuation.py          # real-world actuation under human authorization (dual-use gate + exact phrase)
+  inventory.py          # resource catalog: labs, rigs, compute, experts, materials
+  invention_ledger.py   # invention economics: cost, value, risk-adjusted return, human charge
+  discovery_portal.py   # cross-field discovery: gaps, insights, "what we've been missing"
+  debate.py             # multi-judge verification debate before any tier promotion
+  interaction_portal.py # human Æ interface: drop ideas, brainstorm, correct, encourage
+  data_store.py         # tiered data storage (public / restricted / top_secret)
+  advanced_sim.py       # rule/grammar-based simulation with uncertainty intervals (no neural nets)
 ```
 
 The Python contract signs the **identical** FNV-1a 32-bit digest as the JS
