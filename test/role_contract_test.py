@@ -79,6 +79,35 @@ from infinity_ae.stages import (  # noqa: E402
     SurveyStageStub,
     VerifyStageDefault,
 )
+from infinity_ae.oracle_calibration import (  # noqa: E402
+    OracleCalibrationRecord,
+    OracleCalibrationRegistry,
+    default_stub_calibration,
+)
+from infinity_ae.problem_discovery import (  # noqa: E402
+    DiscoveredProblem,
+    ProblemDiscoveryEngine,
+    RecordedSourceAdapter,
+)
+from infinity_ae.claim_graph import (  # noqa: E402
+    ClaimGraph,
+    ClaimNode,
+    AssumptionEdge,
+)
+from infinity_ae.sandbox import (  # noqa: E402
+    SandboxConfig,
+    SandboxResult,
+    SandboxEnvironment,
+)
+from infinity_ae.scheduler import (  # noqa: E402
+    ScheduledJob,
+    Scheduler,
+)
+from infinity_ae.before_frame import (  # noqa: E402
+    BeforeFrameContext,
+    BeforeFrameOutcome,
+    BeforeFrameTriage,
+)
 
 PASS = 0
 FAIL = 0
@@ -383,6 +412,233 @@ def test_stage_stubs_exported():
         assert cls is not None
 
 
+# ---------------------------------------------------------------------------
+# Oracle calibration metadata
+# ---------------------------------------------------------------------------
+
+def test_oracle_calibration_record_properties():
+    rec = OracleCalibrationRecord(
+        oracle_id="stub.test.v1",
+        domain=Domain.MEDICINE,
+        tier=OracleTier.TIER_3,
+        uncertainty_score=1.0,
+        batch_cost_units=0.0,
+        latency_seconds=0.0,
+        failure_modes=("stub_dry_run",),
+        replica_count=0,
+        passed_count=0,
+        total_count=0,
+        last_calibrated_utc=utc_now_iso(),
+    )
+    assert rec.pass_rate == 0.0
+    assert rec.is_admissible is False  # stub: total_count == 0
+
+
+def test_oracle_calibration_registry_update_from_run():
+    reg = OracleCalibrationRegistry()
+    reg.update_from_run(
+        oracle_id="oracle.test.v1",
+        domain=Domain.FORMAL_MATH,
+        tier=OracleTier.TIER_3,
+        passed=True,
+        replicated=True,
+        residual_error=0.0,
+        latency_seconds=1.4,
+        batch_cost_units=0.1,
+    )
+    rec = reg.resolve(Domain.FORMAL_MATH, OracleTier.TIER_3, "oracle.test.v1")
+    assert rec is not None
+    assert rec.pass_rate == 1.0
+    assert rec.is_admissible is True
+    assert rec.replica_count == 1
+    assert rec.total_count == 1
+
+
+def test_default_stub_calibration_maximal_uncertainty():
+    rec = default_stub_calibration("stub.bio.wetlab_v1", Domain.MEDICINE)
+    assert rec.uncertainty_score == 1.0
+    assert rec.is_admissible is False
+    assert "stub_dry_run_not_physically_verified" in rec.failure_modes
+
+
+# ---------------------------------------------------------------------------
+# Problem discovery: Infinity Æ finds its own problems
+# ---------------------------------------------------------------------------
+
+def test_problem_discovery_ranks_by_priority():
+    engine = ProblemDiscoveryEngine()
+    problems = engine.survey()
+    assert len(problems) >= 5
+    # Highest priority first
+    for i in range(len(problems) - 1):
+        assert problems[i].priority_score >= problems[i + 1].priority_score
+    # The perpetual-motion problem should have near-zero priority
+    pm = [p for p in problems if "perpetual motion" in p.raw_goal.lower()]
+    assert len(pm) == 1
+    assert pm[0].priority_score < 0.1
+
+
+def test_problem_discovery_next_problem():
+    engine = ProblemDiscoveryEngine()
+    problem = engine.next_problem()
+    assert problem is not None
+    assert isinstance(problem, DiscoveredProblem)
+    assert problem.priority_score > 0
+
+
+def test_recorded_source_adapter_source_id():
+    adapter = RecordedSourceAdapter()
+    assert adapter.source_id == "recorded_sources_v1"
+    problems = adapter.discover()
+    assert len(problems) == 6
+
+
+# ---------------------------------------------------------------------------
+# Claim / assumption graph: durable memory beyond negative archive
+# ---------------------------------------------------------------------------
+
+def test_claim_graph_add_and_falsify():
+    graph = ClaimGraph()
+    claim = graph.add_claim(
+        claim="CD4-ligand LNP reaches sanctuary tissue",
+        confidence=0.7,
+        evidence_ids=("exp-001",),
+        assumption_ids=(),
+    )
+    assumption = graph.add_assumption(
+        assumption="LNP crosses blood-brain barrier",
+        strength=0.6,
+        source_claim_id=claim.claim_id,
+    )
+    # Link claim to assumption
+    graph.add_claim(
+        claim="Sanctuary clearance achieved",
+        confidence=0.5,
+        evidence_ids=(),
+        assumption_ids=(assumption.assumption_id,),
+    )
+    affected = graph.falsify_assumption(assumption.assumption_id, "exp-002")
+    assert len(affected) == 1
+    assert graph.get_assumption(assumption.assumption_id).falsified is True
+
+
+def test_claim_graph_active_claims_exclude_falsified():
+    graph = ClaimGraph()
+    c1 = graph.add_claim(claim="claim A", confidence=0.8, assumption_ids=())
+    a1 = graph.add_assumption(assumption="assumption X", strength=0.9)
+    c2 = graph.add_claim(claim="claim B", confidence=0.6, assumption_ids=(a1.assumption_id,))
+    graph.falsify_assumption(a1.assumption_id, "oracle-run-1")
+    active = graph.active_claims()
+    active_ids = {c.claim_id for c in active}
+    assert c1.claim_id in active_ids
+    assert c2.claim_id not in active_ids
+
+
+# ---------------------------------------------------------------------------
+# Sandbox: deterministic, pinned, replayable execution
+# ---------------------------------------------------------------------------
+
+def test_sandbox_deterministic_hash_matches_on_replay():
+    env = SandboxEnvironment()
+    def fn():
+        return {"x": 2}
+    r1 = env.run(fn)
+    assert r1.success is True
+    assert r1.output["x"] == 2
+    assert r1.deterministic_hash is not None
+    assert env.verify_replay(r1.trace_id, fn) is True
+
+
+def test_sandbox_captures_errors():
+    env = SandboxEnvironment()
+    def fn():
+        raise RuntimeError("boom")
+    r = env.run(fn)
+    assert r.success is False
+    assert "boom" in r.error
+
+
+# ---------------------------------------------------------------------------
+# Scheduler: always-active event-driven job queue
+# ---------------------------------------------------------------------------
+
+def test_scheduler_interval_job_runs():
+    ran = []
+    sched = Scheduler()
+    sched.add_job(
+        trigger_type="interval",
+        trigger_value="0",  # fire immediately
+        action=lambda: ran.append("ran"),
+        max_runs=1,
+    )
+    sched.run_pending()
+    assert len(ran) == 1
+
+
+def test_scheduler_event_trigger():
+    fired = []
+    sched = Scheduler()
+    sched.add_job(
+        trigger_type="event",
+        trigger_value="oracle_result",
+        action=lambda: fired.append("oracle_result"),
+        max_runs=1,
+    )
+    sched.on_event("oracle_result")
+    assert len(fired) == 1
+
+
+# ---------------------------------------------------------------------------
+# Before-Frame triage: reject/reframe before any stage consumes budget
+# ---------------------------------------------------------------------------
+
+def test_before_frame_rejects_hard_law_violation():
+    from infinity_ae.schemas import RoleContract
+    contract = RoleContract()
+    graph = ClaimGraph()
+    ctx = BeforeFrameContext(
+        raw_goal="Build a perpetual motion machine of the first kind",
+        role_contract=contract,
+        claim_graph=graph,
+        negative_failure_modes=(),
+    )
+    triage = BeforeFrameTriage()
+    outcome = triage.run(ctx)
+    assert outcome.triage_decision == "reject"
+    assert outcome.consumed_compute == 0.0
+    assert outcome.consumed_oracle_batches == 0
+
+
+def test_before_frame_reframes_negative_index_match():
+    from infinity_ae.schemas import RoleContract
+    contract = RoleContract()
+    graph = ClaimGraph()
+    ctx = BeforeFrameContext(
+        raw_goal="Solve viral escape under mutation with single guide",
+        role_contract=contract,
+        claim_graph=graph,
+        negative_failure_modes=("viral escape",),
+    )
+    triage = BeforeFrameTriage()
+    outcome = triage.run(ctx)
+    assert outcome.triage_decision == "reframe"
+
+
+def test_before_frame_accepts_clean_goal():
+    from infinity_ae.schemas import RoleContract
+    contract = RoleContract()
+    graph = ClaimGraph()
+    ctx = BeforeFrameContext(
+        raw_goal="Formal verification of memory-safe LNP ligand binding",
+        role_contract=contract,
+        claim_graph=graph,
+        negative_failure_modes=(),
+    )
+    triage = BeforeFrameTriage()
+    outcome = triage.run(ctx)
+    assert outcome.triage_decision == "accept"
+
+
 def main():
     print("\ninfinity_ae (Python reference contract) tests\n")
     check("role contract defaults match confirmed settings", test_role_contract_defaults_match_confirmed_settings)
@@ -401,6 +657,21 @@ def main():
     check("to_plain / to_json", test_to_plain_and_to_json)
     check("utc_now_iso", test_utc_now_iso_is_iso)
     check("stage stubs exported", test_stage_stubs_exported)
+    check("oracle calibration record properties", test_oracle_calibration_record_properties)
+    check("oracle calibration registry update from run", test_oracle_calibration_registry_update_from_run)
+    check("default stub calibration maximal uncertainty", test_default_stub_calibration_maximal_uncertainty)
+    check("problem discovery ranks by priority", test_problem_discovery_ranks_by_priority)
+    check("problem discovery next problem", test_problem_discovery_next_problem)
+    check("recorded source adapter source id", test_recorded_source_adapter_source_id)
+    check("claim graph add and falsify", test_claim_graph_add_and_falsify)
+    check("claim graph active claims exclude falsified", test_claim_graph_active_claims_exclude_falsified)
+    check("sandbox deterministic hash matches on replay", test_sandbox_deterministic_hash_matches_on_replay)
+    check("sandbox captures errors", test_sandbox_captures_errors)
+    check("scheduler interval job runs", test_scheduler_interval_job_runs)
+    check("scheduler event trigger", test_scheduler_event_trigger)
+    check("before frame rejects hard law violation", test_before_frame_rejects_hard_law_violation)
+    check("before frame reframes negative index match", test_before_frame_reframes_negative_index_match)
+    check("before frame accepts clean goal", test_before_frame_accepts_clean_goal)
     print("\n" + str(PASS) + " passed, " + str(FAIL) + " failed.")
     sys.exit(1 if FAIL else 0)
 

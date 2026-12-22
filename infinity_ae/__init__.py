@@ -76,20 +76,42 @@ from .stages import (
     SurveyStageStub,
     VerifyStageDefault,
 )
+from .oracle_calibration import (
+    OracleCalibrationRecord,
+    OracleCalibrationRegistry,
+    default_stub_calibration,
+)
+from .problem_discovery import (
+    DiscoveredProblem,
+    ProblemDiscoveryEngine,
+    ProblemSource,
+    RecordedSourceAdapter,
+)
+from .claim_graph import ClaimGraph, AssumptionEdge, ClaimNode
+from .sandbox import SandboxConfig, SandboxResult, SandboxEnvironment
+from .scheduler import ScheduledJob, Scheduler
+from .before_frame import BeforeFrameContext, BeforeFrameOutcome, BeforeFrameTriage
 
 __all__ = [
     "ActionSpace",
     "AgriFieldOracleStub",
     "AppendOnlyNegativeArchive",
+    "AssumptionEdge",
     "AuthorityMatrix",
     "AuthorityViolationError",
+    "BeforeFrameContext",
+    "BeforeFrameOutcome",
+    "BeforeFrameTriage",
     "BudgetAndStopRules",
     "BudgetState",
     "CandidateRecord",
+    "ClaimGraph",
+    "ClaimNode",
     "ConfidenceTier",
     "CraftStageStub",
     "CycleController",
     "DefaultHardConstraints",
+    "DiscoveredProblem",
     "Domain",
     "DualUseAuditResult",
     "EngineeringRigOracleStub",
@@ -109,7 +131,8 @@ __all__ = [
     "MissingOracleError",
     "NegativeArchiveEntry",
     "ObjectiveMetrics",
-    "OperatingTier",
+    "OracleCalibrationRecord",
+    "OracleCalibrationRegistry",
     "OracleAdapter",
     "OracleRegistry",
     "OracleRunRecord",
@@ -118,12 +141,20 @@ __all__ = [
     "PopulationScale",
     "PortfolioSplit",
     "ProblemSpec",
+    "ProblemSource",
+    "ProblemDiscoveryEngine",
+    "RecordedSourceAdapter",
     "ReportDossier",
     "ReportStageDefault",
     "ReportingFormat",
     "RoleContract",
     "RoutingRules",
     "RunStatus",
+    "SandboxConfig",
+    "SandboxEnvironment",
+    "SandboxResult",
+    "ScheduledJob",
+    "Scheduler",
     "SimulateStageStub",
     "Stage",
     "StateSpace",
@@ -132,6 +163,7 @@ __all__ = [
     "Verbosity",
     "VerifyStageDefault",
     "WetLabBioAssayOracleStub",
+    "default_stub_calibration",
     "to_json",
     "to_plain",
 ]

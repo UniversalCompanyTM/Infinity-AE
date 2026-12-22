@@ -605,11 +605,17 @@ for OpenCode/CLI/HTTP workers:
 
 ```
 infinity_ae/
-  schemas.py   # role_contract + problem_spec + append-only negative archive (SHA-256 chained)
-  oracles.py   # external OracleAdapter Protocol + 5 domain stubs (stub:: receipts)
-  stages.py    # narrow stage contexts (Craft cannot see Falsify/oracles; only the router promotes confidence_tier)
-  router.py    # deterministic 8-stage state machine + override/safety gates
-  run_demo.py  # end-to-end 2-cycle HIV-1 smoke run on configurable_1e5_plus
+  schemas.py            # role_contract + problem_spec + append-only negative archive (SHA-256 chained)
+  oracles.py            # external OracleAdapter Protocol + 5 domain stubs (stub:: receipts)
+  oracle_calibration.py # calibration metadata per oracle (uncertainty, cost, latency, failure modes)
+  problem_discovery.py  # Infinity Æ finds its own problems (self-survey, curiosity ranking)
+  claim_graph.py        # durable claim & assumption memory beyond the negative archive
+  sandbox.py            # deterministic, pinned, replayable execution sandbox
+  scheduler.py          # always-active event-driven job scheduler
+  before_frame.py       # pre-Frame triage gate: hard-law rejection + negative-index exclusion
+  stages.py             # narrow stage contexts (Craft cannot see Falsify/oracles; only the router promotes confidence_tier)
+  router.py             # deterministic 8-stage state machine + override/safety gates
+  run_demo.py           # end-to-end 2-cycle HIV-1 smoke run on configurable_1e5_plus
 ```
 
 The Python contract signs the **identical** FNV-1a 32-bit digest as the JS
@@ -648,6 +654,7 @@ node cli.js docs
 npm test                         # invariants + taxonomy + craft/infrastructure + simulation + universal + excellence-cycle + role-contract tests
 python test/role_contract_test.py  # Role contract schema + JS<->Python hash cross-check
 python -m infinity_ae.run_demo   # 2-cycle in-silico demo (HIV-1); stub receipts never promote a tier
+python -c "import infinity_ae; print(len(infinity_ae.__all__), 'exports')"  # full package surface
 ```
 
 ## Repository layout
