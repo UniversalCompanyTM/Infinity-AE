@@ -128,6 +128,16 @@ from .real_oracles import (
     WetLabAssayOracle,
     EngineeringRigOracle,
 )
+from .instruments import (
+    CommandGrammar,
+    DigitalInstrument,
+    InstrumentCommand,
+    InstrumentObservation,
+    InstrumentAdapter,
+    InstrumentFleet,
+    SimulationInstrumentBridge,
+    INSTRUMENT_CATALOG,
+)
 from .persistent_state import StateSnapshot, PersistentStateStore
 from .calibration_tracker import CalibrationRecord, CalibrationTracker
 from .ae_coordination import (
@@ -137,6 +147,12 @@ from .ae_coordination import (
     CrossDomainClaimGraph,
 )
 from .counterfactual import CounterfactualResult, CounterfactualEngine
+from .dashboard import (
+    PendingApproval,
+    AnomalyAlert,
+    StatusDashboard,
+    build_dashboard,
+)
 
 __all__ = [
     # schemas
@@ -265,6 +281,20 @@ __all__ = [
     # counterfactual
     "CounterfactualResult",
     "CounterfactualEngine",
+    # instruments / I/O devices
+    "CommandGrammar",
+    "DigitalInstrument",
+    "InstrumentCommand",
+    "InstrumentObservation",
+    "InstrumentAdapter",
+    "InstrumentFleet",
+    "SimulationInstrumentBridge",
+    "INSTRUMENT_CATALOG",
+    # dashboard
+    "PendingApproval",
+    "AnomalyAlert",
+    "StatusDashboard",
+    "build_dashboard",
     # access levels
     "ACCESS_PUBLIC",
     "ACCESS_RESTRICTED",

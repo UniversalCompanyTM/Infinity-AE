@@ -161,6 +161,46 @@ from infinity_ae.report_presentation import (  # noqa: E402
     ReportPresentation,
     ReportPresentationEngine,
 )
+from infinity_ae.real_oracles import (  # noqa: E402
+    LeanProofOracle,
+    Z3ProofOracle,
+    CiTestOracle,
+    WetLabAssayOracle,
+    EngineeringRigOracle,
+)
+from infinity_ae.instruments import (  # noqa: E402
+    CommandGrammar,
+    DigitalInstrument,
+    InstrumentCommand,
+    InstrumentObservation,
+    InstrumentAdapter,
+    InstrumentFleet,
+    SimulationInstrumentBridge,
+    INSTRUMENT_CATALOG,
+)
+from infinity_ae.dashboard import (  # noqa: E402
+    PendingApproval,
+    AnomalyAlert,
+    StatusDashboard,
+    build_dashboard,
+)
+from infinity_ae.calibration_tracker import (  # noqa: E402
+    CalibrationRecord,
+    CalibrationTracker,
+)
+from infinity_ae.counterfactual import (  # noqa: E402
+    CounterfactualResult,
+    CounterfactualEngine,
+)
+from infinity_ae.persistent_state import (  # noqa: E402
+    StateSnapshot,
+    PersistentStateStore,
+)
+from infinity_ae.ae_coordination import (  # noqa: E402
+    SharedNegativeLedger,
+    ResourceArbiter,
+    CrossDomainClaimGraph,
+)
 
 PASS = 0
 FAIL = 0
@@ -1327,6 +1367,152 @@ def test_report_presentation_serializable():
     assert '"proof_formality"' in j
 
 
+# ---------------------------------------------------------------------------
+# Instruments: Æ drives real I/O devices, bridges sim to real world
+# ---------------------------------------------------------------------------
+
+def _cand():
+    return CandidateRecord(
+        candidate_id="cand-ligand-v1",
+        family="lnp_ligand",
+        hypothesis="LNP ligand reduces provirus",
+        parameters={"sample_id": "cand-ligand-v1"},
+        metrics={
+            "provirus_reduction_log10": 3.4,
+            "cell_count": 1200.0,
+            "binding_affinity_nM": 0.5,
+            "off_target_stain_ratio": 0.05,
+        },
+    )
+
+
+def test_instrument_catalog_spans_domains():
+    fleet = InstrumentFleet()
+    domains = {i.domain for i in fleet.list_instruments()}
+    # The catalog covers medicine, materials, engineering, and formal-math.
+    assert Domain.MEDICINE in domains
+    assert Domain.MATERIALS in domains
+    assert Domain.ENGINEERING in domains
+    assert Domain.FORMAL_MATH in domains
+    # Specific I/O device types from the user's examples are present.
+    types = {i.instrument_type for i in fleet.list_instruments()}
+    assert "digital_microscope" in types
+    assert "scanner" in types
+    assert "printer" in types
+    assert all(i.emulated for i in fleet.list_instruments())  # all dry-run by default
+
+
+def test_instrument_emulated_bridge_caps_tier():
+    bridge = SimulationInstrumentBridge()
+    cand = _cand()
+    instrument_id = "instr.microscope.cd4"
+    # Emulated instrument needs dual-use clearance + a named authorizer.
+    obs = bridge.observe(
+        cand,
+        instrument_id,
+        purpose="Bridge simulated provirus reduction to microscope reading",
+        authorized_by="Dr. Lead",
+        dual_use_cleared=True,
+    )
+    assert obs.is_emulated is True
+    rec = bridge.bridge(cand, obs, passed_thresholds=True)
+    assert rec.is_stub is True  # emulated instrument == stub-quality evidence
+    assert rec.receipt_signature.startswith("stub::")
+    assert bridge.can_promote(obs) is False  # emulated can never lift a tier
+
+
+def test_instrument_real_observation_can_promote():
+    bridge = SimulationInstrumentBridge()
+    cand = _cand()
+    obs = InstrumentObservation(
+        observation_id="obs-real-001",
+        instrument_id="instr.microscope.cd4",
+        command_id="cmd-real-001",
+        sample_id="cand-ligand-v1",
+        measurements={
+            "provirus_reduction_log10": 3.3,
+            "cell_count": 1180.0,
+            "binding_affinity_nM": 0.52,
+            "off_target_stain_ratio": 0.06,
+        },
+        image_ref="real://instr.microscope.cd4/cmd-real-001.png",
+        residual_error=0.04,
+        replicated=True,
+        is_emulated=False,  # a REAL instrument produced this
+    )
+    rec = bridge.bridge(cand, obs, passed_thresholds=True)
+    assert rec.is_stub is False  # real hardware -> oracle-quality
+    assert rec.receipt_signature.startswith("oracle::")
+    assert rec.residual_error >= 0.0
+    assert bridge.can_promote(obs) is True  # real + replicated -> may promote
+
+
+def test_restricted_instrument_requires_authorization():
+    fleet = InstrumentFleet()
+    cmd = fleet.plan_capture(
+        instrument_id="instr.microscope.cd4",
+        command_type="capture_sample_image",
+        parameters={
+            "magnification": 60,
+            "focus_um": 10,
+            "region": "cd4_chamber",
+            "sample_id": "cand-ligand-v1",
+        },
+        purpose="Capture sample",
+    )
+    # Restricted instrument, no authorization -> must be blocked.
+    try:
+        fleet.execute(cmd, authorized_by=None, dual_use_cleared=False)
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("restricted instrument must require authorization")
+    # With authorization + clearance, it runs (emulated).
+    obs = fleet.execute(cmd, authorized_by="Dr. Lead", dual_use_cleared=True)
+    assert obs.is_emulated is True
+
+
+def test_dashboard_summary_line():
+    from infinity_ae.schemas import (
+        BudgetState, CycleController, Domain, RunStatus, Stage,
+        TelemetryFeedback,
+    )
+    controller = CycleController(
+        run_id="run-dash-001",
+        budget=BudgetState(remaining_compute_units=10.0, remaining_oracle_batches=3, max_cycles=10),
+        telemetry_feedback=TelemetryFeedback((), "anomaly -> reopen"),
+        status=RunStatus.AWAITING_HUMAN_SIGNOFF,
+        current_stage=Stage.REPORT,
+    )
+    pending = (PendingApproval(approval_id="app-1", kind="release", summary="Awaiting sign-off", requested_by="ae", blocking=True),)
+    dash = build_dashboard(controller=controller, pending_approvals=pending)
+    line = dash.summary_line()
+    assert "stage=report" in line
+    assert "blocking=1" in line
+    assert dash.status == RunStatus.AWAITING_HUMAN_SIGNOFF
+
+
+def test_dashboard_reflects_controller_state():
+    from infinity_ae.schemas import (
+        BudgetState, CycleController, Domain, RunStatus, Stage,
+        TelemetryFeedback,
+    )
+    controller = CycleController(
+        run_id="run-dash-002",
+        budget=BudgetState(remaining_compute_units=5.0, remaining_oracle_batches=2, max_cycles=10),
+        telemetry_feedback=TelemetryFeedback((), "anomaly -> reopen"),
+        current_stage=Stage.SIMULATE,
+        cycle_index=3,
+    )
+    alerts = (AnomalyAlert(alert_id="al-1", severity="warning", message="drift detected", source="telemetry", requires_action=True),)
+    dash = build_dashboard(controller=controller, anomaly_alerts=alerts)
+    assert dash.current_stage == Stage.SIMULATE
+    assert dash.cycle_index == 3
+    assert len(dash.anomaly_alerts) == 1
+    assert dash.world_model_version.startswith("wm-")
+    assert "status=running" in dash.summary_line()
+
+
 def main():
     print("\ninfinity_ae (Python reference contract) tests\n")
     check("role contract defaults match confirmed settings", test_role_contract_defaults_match_confirmed_settings)
@@ -1386,6 +1572,12 @@ def main():
     check("report presentation renders visuals", test_report_presentation_renders_visuals)
     check("report presentation narrations", test_report_presentation_narrations)
     check("report presentation serializable", test_report_presentation_serializable)
+    check("instrument catalog spans domains", test_instrument_catalog_spans_domains)
+    check("instrument emulated bridge caps tier", test_instrument_emulated_bridge_caps_tier)
+    check("instrument real observation can promote", test_instrument_real_observation_can_promote)
+    check("restricted instrument requires authorization", test_restricted_instrument_requires_authorization)
+    check("dashboard summary line", test_dashboard_summary_line)
+    check("dashboard reflects controller state", test_dashboard_reflects_controller_state)
     print("\n" + str(PASS) + " passed, " + str(FAIL) + " failed.")
     sys.exit(1 if FAIL else 0)
 

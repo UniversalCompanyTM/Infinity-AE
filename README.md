@@ -625,6 +625,13 @@ infinity_ae/
   data_store.py         # tiered data storage (public / restricted / top_secret)
   advanced_sim.py       # rule/grammar-based simulation with uncertainty intervals (no neural nets)
   self_reflection.py    # Æ inspects and amends its own code under guardrails
+  real_oracles.py       # 5 non-stub oracle adapters (Lean 4, Z3, CI test, wet-lab assay, engineering rig)
+  persistent_state.py   # StateSnapshot + PersistentStateStore (state survives sessions)
+  calibration_tracker.py# Brier score + reliability curves (Æ knows if its predictions were right)
+  ae_coordination.py    # multi-Æ shared negative ledger, resource arbiter, cross-domain claims
+  counterfactual.py     # "what if" exploration without re-running the loop
+  instruments.py        # Æ's body of I/O devices: microscopes, scanners, printers, rigs + sim->real bridge
+  dashboard.py          # human-facing observability: status, approvals, anomalies, calibration health
 ```
 
 The Python contract signs the **identical** FNV-1a 32-bit digest as the JS
