@@ -153,6 +153,14 @@ from .dashboard import (
     StatusDashboard,
     build_dashboard,
 )
+from .partners import (
+    DataAccessPolicy,
+    PartnerInstitution,
+    PartnerProposal,
+    PartnerReviewDecision,
+    ManufacturePathway,
+    PartnerEngine,
+)
 
 __all__ = [
     # schemas
@@ -295,6 +303,13 @@ __all__ = [
     "AnomalyAlert",
     "StatusDashboard",
     "build_dashboard",
+    # partner institutions
+    "DataAccessPolicy",
+    "PartnerInstitution",
+    "PartnerProposal",
+    "PartnerReviewDecision",
+    "ManufacturePathway",
+    "PartnerEngine",
     # access levels
     "ACCESS_PUBLIC",
     "ACCESS_RESTRICTED",

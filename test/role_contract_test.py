@@ -184,6 +184,14 @@ from infinity_ae.dashboard import (  # noqa: E402
     StatusDashboard,
     build_dashboard,
 )
+from infinity_ae.partners import (  # noqa: E402
+    DataAccessPolicy,
+    PartnerInstitution,
+    PartnerProposal,
+    PartnerReviewDecision,
+    ManufacturePathway,
+    PartnerEngine,
+)
 from infinity_ae.calibration_tracker import (  # noqa: E402
     CalibrationRecord,
     CalibrationTracker,
@@ -1513,6 +1521,83 @@ def test_dashboard_reflects_controller_state():
     assert "status=running" in dash.summary_line()
 
 
+# ---------------------------------------------------------------------------
+# Partner institutions: WHO / IARC / UICC access under their terms
+# ---------------------------------------------------------------------------
+
+def test_partner_roster_and_data_scope():
+    engine = PartnerEngine()
+    who = engine.partner("partner.who")
+    assert who is not None
+    assert "IARC" in who.research_arms
+    # Æ may read published cohorts; may NOT read patient PII.
+    assert engine.may_read("partner.who", "published_cancer_cohorts") is True
+    assert engine.may_read("partner.who", "patient_pii") is False
+    # Unknown data class is denied by default (conservative).
+    assert engine.may_read("partner.who", "some_unlisted_class") is False
+
+
+def test_partner_propose_work_and_review():
+    engine = PartnerEngine()
+    proposal = engine.propose_work(
+        partner_id="partner.iarc",
+        candidate_id="cand-cancer-v1",
+        claim="Compound X reduces tumor burden in published cohort model",
+        evidence_tier="stress_tested",
+        request_type="validation",
+    )
+    assert proposal.status == "pending_review"
+    assert proposal.dual_use_cleared is True  # non-manufacture requests
+    decision = engine.record_review_decision(
+        proposal.proposal_id,
+        decision="conditional",
+        conditions=("independent_replication", "iarc_monographs_review"),
+        decided_by="IARC-Scientific-Advisory-Committee",
+    )
+    assert decision.decision == "conditional"
+    assert engine.get_proposal(proposal.proposal_id).status == "closed"
+
+
+def test_manufacture_proposal_never_auto_approved():
+    engine = PartnerEngine()
+    pathway = engine.propose_manufacture(
+        partner_id="partner.who",
+        candidate_id="cand-cancer-v1",
+        summary="GMP manufacturing route for candidate cure",
+        cost_usd=5_000_000.0,
+        regulatory_clearance=("FDA", "EMA", "WHO-PQ"),
+    )
+    assert pathway.authorized is False
+    # Wrong phrase -> blocked.
+    ok = engine.authorize_manufacture(
+        pathway.pathway_id,
+        authorized_by="Dr. Lead",
+        authorization_phrase="please let me build it",
+    )
+    assert ok is False
+    assert engine.get_pathway(pathway.pathway_id).authorized is False
+    # Exact phrase -> authorized (a human decision, not Æ's).
+    ok = engine.authorize_manufacture(
+        pathway.pathway_id,
+        authorized_by="Dr. Lead",
+        authorization_phrase="I authorize this bounded research step",
+    )
+    assert ok is True
+    assert engine.get_pathway(pathway.pathway_id).authorized is True
+
+
+def test_partner_audit_trail_records_events():
+    engine = PartnerEngine()
+    engine.propose_work(
+        partner_id="partner.uicc",
+        candidate_id="cand-c1",
+        claim="policy metric",
+        evidence_tier="simulated",
+    )
+    trail = engine.audit_trail()
+    assert any("PROPOSE" in line for line in trail)
+
+
 def main():
     print("\ninfinity_ae (Python reference contract) tests\n")
     check("role contract defaults match confirmed settings", test_role_contract_defaults_match_confirmed_settings)
@@ -1578,6 +1663,10 @@ def main():
     check("restricted instrument requires authorization", test_restricted_instrument_requires_authorization)
     check("dashboard summary line", test_dashboard_summary_line)
     check("dashboard reflects controller state", test_dashboard_reflects_controller_state)
+    check("partner roster and data scope", test_partner_roster_and_data_scope)
+    check("partner propose work and review", test_partner_propose_work_and_review)
+    check("manufacture proposal never auto-approved", test_manufacture_proposal_never_auto_approved)
+    check("partner audit trail records events", test_partner_audit_trail_records_events)
     print("\n" + str(PASS) + " passed, " + str(FAIL) + " failed.")
     sys.exit(1 if FAIL else 0)
 

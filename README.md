@@ -632,6 +632,7 @@ infinity_ae/
   counterfactual.py     # "what if" exploration without re-running the loop
   instruments.py        # Æ's body of I/O devices: microscopes, scanners, printers, rigs + sim->real bridge
   dashboard.py          # human-facing observability: status, approvals, anomalies, calibration health
+  partners.py           # partner institution access (WHO, IARC, UICC) under their data + review terms
 ```
 
 The Python contract signs the **identical** FNV-1a 32-bit digest as the JS
