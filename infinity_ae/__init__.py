@@ -114,6 +114,13 @@ from .self_reflection import (
     AmendmentRecord,
     SelfReflectionEngine,
 )
+from .report_presentation import (
+    VisualElement,
+    AudioNarration,
+    PresentationStyle,
+    ReportPresentation,
+    ReportPresentationEngine,
+)
 
 __all__ = [
     # schemas
@@ -209,6 +216,11 @@ __all__ = [
     "AmendmentProposal",
     "AmendmentRecord",
     "SelfReflectionEngine",
+    "VisualElement",
+    "AudioNarration",
+    "PresentationStyle",
+    "ReportPresentation",
+    "ReportPresentationEngine",
     "CrossFieldInsight",
     "DataRecord",
     "DataStore",

@@ -154,6 +154,13 @@ from infinity_ae.self_reflection import (  # noqa: E402
     AmendmentRecord,
     SelfReflectionEngine,
 )
+from infinity_ae.report_presentation import (  # noqa: E402
+    VisualElement,
+    AudioNarration,
+    PresentationStyle,
+    ReportPresentation,
+    ReportPresentationEngine,
+)
 
 PASS = 0
 FAIL = 0
@@ -1235,6 +1242,91 @@ def test_self_reflection_audit_trail():
     assert len(all_amendments) == 0
 
 
+# ---------------------------------------------------------------------------
+# Report presentation: visuals, audio, formal style
+# ---------------------------------------------------------------------------
+
+def test_report_presentation_medicine_style():
+    engine = ReportPresentationEngine()
+    style = engine.get_style("medicine")
+    assert style.style_name == "clinical_precision"
+    assert len(style.formal_structure) == 9
+    assert style.color_palette[0] == "#0A2540"
+    assert style.audio_tone == "measured, authoritative, clinically precise"
+
+
+def test_report_presentation_formal_math_style():
+    engine = ReportPresentationEngine()
+    style = engine.get_style("formal-math")
+    assert style.style_name == "proof_formality"
+    assert "Theorem Statement & Scope" in style.formal_structure
+    assert style.audio_tone == "rigorous, quiet, no rhetoric — the proof speaks for itself"
+
+
+def test_report_presentation_renders_visuals():
+    engine = ReportPresentationEngine()
+    pres = engine.render_presentation(
+        domain="medicine",
+        dossier_ref="dossier-001",
+        confidence_tier="stress_tested",
+        candidate_metrics={
+            "cand-hybrid-lnp-v2": {
+                "intact_provirus_reduction_log10": 3.4,
+                "off_target_edit_rate": 0.0004,
+            }
+        },
+        negative_entries=(
+            {"candidate_id": "cand-single-guide", "failure_mode": "viral_escape", "killed_at_stage": "falsify"},
+        ),
+        stages_completed=("frame", "survey", "craft", "simulate", "falsify", "verify", "learn"),
+        current_stage="report",
+    )
+    # Should have timeline, confidence interval chart, and negative table
+    assert len(pres.visuals) >= 2
+    types = {v.element_type for v in pres.visuals}
+    assert "timeline" in types
+    # All SVGs are valid XML
+    for vis in pres.visuals:
+        assert vis.svg_content.startswith("<svg")
+        assert vis.svg_content.endswith("</svg>")
+
+
+def test_report_presentation_narrations():
+    engine = ReportPresentationEngine()
+    pres = engine.render_presentation(
+        domain="engineering",
+        dossier_ref="dossier-002",
+        confidence_tier="simulated",
+        candidate_metrics={},
+        negative_entries=(),
+        stages_completed=("frame",),
+        current_stage="frame",
+    )
+    style = engine.get_style("engineering")
+    assert len(pres.narrations) == len(style.formal_structure)
+    for narration in pres.narrations:
+        assert narration.section in style.formal_structure
+        assert len(narration.script) > 10
+        assert narration.duration_estimate_seconds >= 3
+
+
+def test_report_presentation_serializable():
+    from infinity_ae.schemas import to_json
+    engine = ReportPresentationEngine()
+    pres = engine.render_presentation(
+        domain="formal-math",
+        dossier_ref="dossier-003",
+        confidence_tier="oracle_verified",
+        candidate_metrics={},
+        negative_entries=(),
+        stages_completed=("frame", "survey", "craft"),
+        current_stage="craft",
+    )
+    j = to_json(pres)
+    assert '"presentation_id"' in j
+    assert '"proof_formality"' in j
+
+
 def main():
     print("\ninfinity_ae (Python reference contract) tests\n")
     check("role contract defaults match confirmed settings", test_role_contract_defaults_match_confirmed_settings)
@@ -1289,6 +1381,11 @@ def main():
     check("self reflection rejects immutable module", test_self_reflection_rejects_immutable_module)
     check("self reflection rejects red line touched", test_self_reflection_rejects_red_line_touched)
     check("self reflection audit trail", test_self_reflection_audit_trail)
+    check("report presentation medicine style", test_report_presentation_medicine_style)
+    check("report presentation formal math style", test_report_presentation_formal_math_style)
+    check("report presentation renders visuals", test_report_presentation_renders_visuals)
+    check("report presentation narrations", test_report_presentation_narrations)
+    check("report presentation serializable", test_report_presentation_serializable)
     print("\n" + str(PASS) + " passed, " + str(FAIL) + " failed.")
     sys.exit(1 if FAIL else 0)
 
