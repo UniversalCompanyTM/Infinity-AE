@@ -121,6 +121,22 @@ from .report_presentation import (
     ReportPresentation,
     ReportPresentationEngine,
 )
+from .real_oracles import (
+    LeanProofOracle,
+    Z3ProofOracle,
+    CiTestOracle,
+    WetLabAssayOracle,
+    EngineeringRigOracle,
+)
+from .persistent_state import StateSnapshot, PersistentStateStore
+from .calibration_tracker import CalibrationRecord, CalibrationTracker
+from .ae_coordination import (
+    CrossDomainLink,
+    SharedNegativeLedger,
+    ResourceArbiter,
+    CrossDomainClaimGraph,
+)
+from .counterfactual import CounterfactualResult, CounterfactualEngine
 
 __all__ = [
     # schemas
@@ -229,6 +245,26 @@ __all__ = [
     "DebateVerdict",
     "DiscoveryPortal",
     "GapOpportunity",
+    # real oracles
+    "LeanProofOracle",
+    "Z3ProofOracle",
+    "CiTestOracle",
+    "WetLabAssayOracle",
+    "EngineeringRigOracle",
+    # persistent state
+    "StateSnapshot",
+    "PersistentStateStore",
+    # calibration tracker
+    "CalibrationRecord",
+    "CalibrationTracker",
+    # ae coordination
+    "CrossDomainLink",
+    "SharedNegativeLedger",
+    "ResourceArbiter",
+    "CrossDomainClaimGraph",
+    # counterfactual
+    "CounterfactualResult",
+    "CounterfactualEngine",
     # access levels
     "ACCESS_PUBLIC",
     "ACCESS_RESTRICTED",
