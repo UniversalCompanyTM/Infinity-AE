@@ -624,6 +624,7 @@ infinity_ae/
   interaction_portal.py # human Æ interface: drop ideas, brainstorm, correct, encourage
   data_store.py         # tiered data storage (public / restricted / top_secret)
   advanced_sim.py       # rule/grammar-based simulation with uncertainty intervals (no neural nets)
+  self_reflection.py    # Æ inspects and amends its own code under guardrails
 ```
 
 The Python contract signs the **identical** FNV-1a 32-bit digest as the JS

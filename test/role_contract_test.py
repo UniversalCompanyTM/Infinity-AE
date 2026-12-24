@@ -149,6 +149,11 @@ from infinity_ae.advanced_sim import (  # noqa: E402
     SimulationResult,
     AdvancedSimulator,
 )
+from infinity_ae.self_reflection import (  # noqa: E402
+    AmendmentProposal,
+    AmendmentRecord,
+    SelfReflectionEngine,
+)
 
 PASS = 0
 FAIL = 0
@@ -1133,6 +1138,103 @@ def test_advanced_simulator_intervals():
     assert result.deterministic_hash is not None
 
 
+# ---------------------------------------------------------------------------
+# Self-reflection: Infinity Æ inspects and amends its own code
+# ---------------------------------------------------------------------------
+
+def test_self_reflection_propose_and_apply():
+    engine = SelfReflectionEngine()
+    proposal = engine.propose_amendment(
+        reason="Simulation intervals are too wide for tier-2 fidelity",
+        target_module="infinity_ae.advanced_sim",
+        target_function="AdvancedSimulator.simulate",
+        proposed_change="Reduce uncertainty parameter from 0.15 to 0.08",
+        justification="Narrower intervals improve ranking accuracy",
+        risk_assessment="Low - only affects display precision",
+        estimated_effort="low",
+        affected_invariants=("simulation_fidelity",),
+    )
+    assert proposal.proposal_id.startswith("prop-")
+    assert proposal.human_approval_required is True
+
+    record = engine.approve_and_apply(
+        proposal.proposal_id,
+        approved_by="Dr. Lead",
+    )
+    assert record.success is True
+    assert record.applied_by == "Dr. Lead"
+
+
+def test_self_reflection_rejects_immutable_module():
+    engine = SelfReflectionEngine()
+    proposal = engine.propose_amendment(
+        reason="Try to change kill switch",
+        target_module="infinity_ae.router",
+        target_function=None,
+        proposed_change="Remove kill switch check",
+        justification="Faster execution",
+        risk_assessment="CRITICAL - removes safety gate",
+        estimated_effort="low",
+        affected_invariants=("dual_use_safety",),
+    )
+    try:
+        engine.approve_and_apply(
+            proposal.proposal_id,
+            approved_by="Dr. Lead",
+        )
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("Amendment to immutable module must raise PermissionError")
+
+
+def test_self_reflection_rejects_red_line_touched():
+    engine = SelfReflectionEngine()
+    proposal = engine.propose_amendment(
+        reason="Relax epistemic honesty",
+        target_module="infinity_ae.schemas",
+        target_function=None,
+        proposed_change="Change epistemic_honesty from mandatory_tag to optional",
+        justification="Faster iteration",
+        risk_assessment="HIGH - undermines trust",
+        estimated_effort="low",
+        affected_invariants=("epistemic_honesty",),
+    )
+    try:
+        engine.approve_and_apply(
+            proposal.proposal_id,
+            approved_by="Dr. Lead",
+        )
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("Amendment touching red lines must raise PermissionError")
+
+
+def test_self_reflection_audit_trail():
+    engine = SelfReflectionEngine()
+    p1 = engine.propose_amendment(
+        reason="Test 1",
+        target_module="infinity_ae.advanced_sim",
+        target_function=None,
+        proposed_change="Test change 1",
+        justification="Test",
+        risk_assessment="Low",
+    )
+    p2 = engine.propose_amendment(
+        reason="Test 2",
+        target_module="infinity_ae.scheduler",
+        target_function=None,
+        proposed_change="Test change 2",
+        justification="Test",
+        risk_assessment="Low",
+    )
+    trail = engine.audit_trail()
+    assert len(trail) == 2
+    all_amendments = engine.all_amendments()
+    assert len(all_amendments) == 0
+
+
 def main():
     print("\ninfinity_ae (Python reference contract) tests\n")
     check("role contract defaults match confirmed settings", test_role_contract_defaults_match_confirmed_settings)
@@ -1183,6 +1285,10 @@ def main():
     check("data store top secret release", test_data_store_top_secret_release)
     check("advanced simulator deterministic", test_advanced_simulator_deterministic)
     check("advanced simulator intervals", test_advanced_simulator_intervals)
+    check("self reflection propose and apply", test_self_reflection_propose_and_apply)
+    check("self reflection rejects immutable module", test_self_reflection_rejects_immutable_module)
+    check("self reflection rejects red line touched", test_self_reflection_rejects_red_line_touched)
+    check("self reflection audit trail", test_self_reflection_audit_trail)
     print("\n" + str(PASS) + " passed, " + str(FAIL) + " failed.")
     sys.exit(1 if FAIL else 0)
 

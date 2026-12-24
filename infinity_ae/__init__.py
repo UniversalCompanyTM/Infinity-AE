@@ -109,6 +109,11 @@ from .advanced_sim import (
     SimulationResult,
     AdvancedSimulator,
 )
+from .self_reflection import (
+    AmendmentProposal,
+    AmendmentRecord,
+    SelfReflectionEngine,
+)
 
 __all__ = [
     # schemas
@@ -201,6 +206,9 @@ __all__ = [
     "ActuationRequest",
     "ActuationResult",
     "AdvancedSimulator",
+    "AmendmentProposal",
+    "AmendmentRecord",
+    "SelfReflectionEngine",
     "CrossFieldInsight",
     "DataRecord",
     "DataStore",
