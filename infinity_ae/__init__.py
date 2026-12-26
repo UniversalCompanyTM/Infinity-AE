@@ -161,6 +161,31 @@ from .partners import (
     ManufacturePathway,
     PartnerEngine,
 )
+from .domain_awareness import DomainProfile, DomainAwareness
+from .quality_verifier import (
+    QualityReport,
+    QualityPolicy,
+    QualityVerifier,
+    Verifier,
+    AuthenticityVerifier,
+    EfficiencyVerifier,
+    CalibrationVerifier,
+    ConsistencyVerifier,
+    NoveltyVerifier,
+    GroundednessVerifier,
+)
+from .study_framework import (
+    Perspective,
+    ExtendedStudy,
+    InformationReading,
+    ResearchProject,
+    AssessmentWorkshop,
+    IndependentWork,
+    LanguageStandards,
+    StudyRubric,
+    StudyFramework,
+)
+from .adaptation_policy import HardcodingRecord, AdaptationPolicy, HardcodingLedger
 
 __all__ = [
     # schemas
@@ -310,6 +335,34 @@ __all__ = [
     "PartnerReviewDecision",
     "ManufacturePathway",
     "PartnerEngine",
+    # domain awareness
+    "DomainProfile",
+    "DomainAwareness",
+    # quality verifier
+    "QualityReport",
+    "QualityPolicy",
+    "QualityVerifier",
+    "Verifier",
+    "AuthenticityVerifier",
+    "EfficiencyVerifier",
+    "CalibrationVerifier",
+    "ConsistencyVerifier",
+    "NoveltyVerifier",
+    "GroundednessVerifier",
+    # study framework
+    "Perspective",
+    "ExtendedStudy",
+    "InformationReading",
+    "ResearchProject",
+    "AssessmentWorkshop",
+    "IndependentWork",
+    "LanguageStandards",
+    "StudyRubric",
+    "StudyFramework",
+    # adaptation policy
+    "HardcodingRecord",
+    "AdaptationPolicy",
+    "HardcodingLedger",
     # access levels
     "ACCESS_PUBLIC",
     "ACCESS_RESTRICTED",

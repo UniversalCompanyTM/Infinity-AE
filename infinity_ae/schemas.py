@@ -67,12 +67,25 @@ def to_json(obj: Any, *, indent: int | None = 2, sort_keys: bool = False) -> str
 
 
 class Domain(str, Enum):
+    # Science / hard
     MEDICINE = "medicine"
     ENGINEERING = "engineering"
     AGRICULTURE = "agriculture"
     ENERGY = "energy"
     MATERIALS = "materials"
     FORMAL_MATH = "formal_math"
+    CHEMISTRY = "chemistry"
+    PHYSICS = "physics"
+    # Human / cultural
+    HISTORY_GOVERNMENT = "history_government"
+    MATHEMATICS = "mathematics"
+    LANGUAGES = "languages"
+    GEOGRAPHY = "geography"
+    MUSIC = "music"
+    ART_CRAFT = "art_craft"
+    RELIGIONS = "religions"
+    TECHNOLOGY = "technology"
+    LITERATURE = "literature"
 
 
 class FeasibilityClass(str, Enum):
@@ -131,6 +144,44 @@ class OracleTier(str, Enum):
     TIER_1 = "tier_1_fast_cheap"
     TIER_2 = "tier_2_mid_fidelity"
     TIER_3 = "tier_3_ground_truth"
+
+
+class Discipline(str, Enum):
+    """A broad field of excellence, grouped by evidence character.
+
+    Disciplines are how Æ organizes *what it knows* and *how it verifies*.
+    A problem can be `Domain`-typed (the field of work) and
+    `Discipline`-typed (the style of evidence that settles it).
+    """
+
+    HARD_SCIENCE = "hard_science"          # medicine, chemistry, physics
+    FORMAL = "formal"                     # mathematics, formal logic
+    ENGINEERING_TECH = "engineering_tech"  # engineering, technology, materials
+    HUMANITIES = "humanities"            # history, literature, languages, religions
+    ARTISTIC = "artistic"                 # music, art & craft
+    SOCIAL_ECON = "social_economic"        # geography, government, economics
+
+
+# Map a Domain to its governing Discipline (how it is verified).
+DOMAIN_TO_DISCIPLINE: dict[Domain, Discipline] = {
+    Domain.MEDICINE: Discipline.HARD_SCIENCE,
+    Domain.CHEMISTRY: Discipline.HARD_SCIENCE,
+    Domain.PHYSICS: Discipline.HARD_SCIENCE,
+    Domain.AGRICULTURE: Discipline.HARD_SCIENCE,
+    Domain.ENERGY: Discipline.ENGINEERING_TECH,
+    Domain.MATERIALS: Discipline.ENGINEERING_TECH,
+    Domain.ENGINEERING: Discipline.ENGINEERING_TECH,
+    Domain.TECHNOLOGY: Discipline.ENGINEERING_TECH,
+    Domain.FORMAL_MATH: Discipline.FORMAL,
+    Domain.MATHEMATICS: Discipline.FORMAL,
+    Domain.HISTORY_GOVERNMENT: Discipline.HUMANITIES,
+    Domain.LITERATURE: Discipline.HUMANITIES,
+    Domain.LANGUAGES: Discipline.HUMANITIES,
+    Domain.RELIGIONS: Discipline.HUMANITIES,
+    Domain.MUSIC: Discipline.ARTISTIC,
+    Domain.ART_CRAFT: Discipline.ARTISTIC,
+    Domain.GEOGRAPHY: Discipline.SOCIAL_ECON,
+}
 
 
 class OperatingTier(str, Enum):
@@ -572,6 +623,8 @@ __all__ = [
     "ConfidenceTier",
     "CycleController",
     "DefaultHardConstraints",
+    "DOMAIN_TO_DISCIPLINE",
+    "Discipline",
     "Domain",
     "EvidenceLedger",
     "FalsificationSuite",

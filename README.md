@@ -633,6 +633,10 @@ infinity_ae/
   instruments.py        # Æ's body of I/O devices: microscopes, scanners, printers, rigs + sim->real bridge
   dashboard.py          # human-facing observability: status, approvals, anomalies, calibration health
   partners.py           # partner institution access (WHO, IARC, UICC) under their data + review terms
+  domain_awareness.py   # what Æ knows about every field (chemistry→religion): purpose, problems, oracle, criteria
+  quality_verifier.py   # coded monitors (authenticity, efficiency, calibration, consistency, novelty, groundedness)
+  study_framework.py    # rigorous humanities method: 7 lenses + Common-Core rubric
+  adaptation_policy.py  # Æ adapts, never hardcodes: vanishing 1e-7 ceiling on fixed-in-code decisions
 ```
 
 The Python contract signs the **identical** FNV-1a 32-bit digest as the JS

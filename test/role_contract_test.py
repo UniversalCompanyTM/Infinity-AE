@@ -192,6 +192,27 @@ from infinity_ae.partners import (  # noqa: E402
     ManufacturePathway,
     PartnerEngine,
 )
+from infinity_ae.domain_awareness import (  # noqa: E402
+    DomainProfile,
+    DomainAwareness,
+)
+from infinity_ae.quality_verifier import (  # noqa: E402
+    QualityReport,
+    QualityPolicy,
+    QualityVerifier,
+)
+from infinity_ae.study_framework import (  # noqa: E402
+    Perspective,
+    ExtendedStudy,
+    StudyFramework,
+    StudyRubric,
+)
+from infinity_ae.adaptation_policy import (  # noqa: E402
+    HardcodingRecord,
+    AdaptationPolicy,
+    HardcodingLedger,
+)
+from infinity_ae.schemas import Discipline, DOMAIN_TO_DISCIPLINE  # noqa: E402
 from infinity_ae.calibration_tracker import (  # noqa: E402
     CalibrationRecord,
     CalibrationTracker,
@@ -1598,6 +1619,160 @@ def test_partner_audit_trail_records_events():
     assert any("PROPOSE" in line for line in trail)
 
 
+# ---------------------------------------------------------------------------
+# Domain awareness: Æ knows every field, not just biology
+# ---------------------------------------------------------------------------
+
+def test_domain_profiles_cover_all_fields():
+    aware = DomainAwareness()
+    # Every Domain returns a profile (specific, or the generic fallback).
+    from infinity_ae.schemas import Domain as D
+    for d in D:
+        assert aware.profile(d) is not None, f"no profile for {d}"
+    # The user's named fields are present as specific profiles.
+    named = {p.domain for p in aware.all_profiles()}
+    for d in (D.CHEMISTRY, D.PHYSICS, D.MUSIC, D.HISTORY_GOVERNMENT,
+              D.RELIGIONS, D.TECHNOLOGY, D.LITERATURE, D.MATHEMATICS,
+              D.LANGUAGES, D.GEOGRAPHY, D.ART_CRAFT):
+        assert d in named, f"{d.value} missing a specific profile"
+
+
+def test_domain_settlement_style_differs_by_discipline():
+    aware = DomainAwareness()
+    from infinity_ae.schemas import Domain as D
+    # A formal-math problem settles by kernel proof; a history problem by
+    # historiography; a music problem by trained-listener judgment.
+    assert "kernel" in aware.settle_style(D.MATHEMATICS)
+    assert "historiograph" in aware.settle_style(D.HISTORY_GOVERNMENT).lower() or "primary" in aware.settle_style(D.HISTORY_GOVERNMENT).lower()
+    music_style = aware.settle_style(D.MUSIC)
+    assert "listener" in music_style.lower() or "structural" in music_style.lower()
+    # Domains map to disciplines via the table.
+    assert DOMAIN_TO_DISCIPLINE[D.MUSIC] == Discipline.ARTISTIC
+    assert DOMAIN_TO_DISCIPLINE[D.CHEMISTRY] == Discipline.HARD_SCIENCE
+
+
+# ---------------------------------------------------------------------------
+# Quality verifier: coded monitors gate the work
+# ---------------------------------------------------------------------------
+
+def test_quality_verifier_blocks_overclaim():
+    qv = QualityVerifier()
+    subject = {
+        "claims": [{"text": "cures X", "evidence_ref": "rec-1"}],
+        "stub_only": True,
+        "claims_field_proven": True,   # overclaim: stub can never prove field
+        "cost_units": 1.0,
+        "value_units": 8.0,
+        "predicted_confidence": 0.9,
+        "actual_success": False,        # overconfident
+        "contradictions": [],
+        "repeats_dead_end": False,
+    }
+    report = qv.verify("cand-x", subject)
+    # groundedness must be low (overclaim), so the blocking gate fails.
+    assert report.failures  # at least one blocking axis failed
+    assert qv.advances(report) is False
+    assert "groundedness" in report.failures
+
+
+def test_quality_verifier_passes_clean_work():
+    qv = QualityVerifier()
+    subject = {
+        "claims": [{"text": "ok", "evidence_ref": "rec-1"}],
+        "stub_only": False,
+        "claims_field_proven": False,
+        "cost_units": 1.0,
+        "value_units": 8.0,
+        "predicted_confidence": 0.5,
+        "actual_success": True,
+        "contradictions": [],
+        "repeats_dead_end": False,
+        "overclaims": False,
+    }
+    report = qv.verify("cand-clean", subject)
+    assert qv.advances(report) is True
+    assert report.grade in ("A", "B")
+
+
+# ---------------------------------------------------------------------------
+# Study framework: a humanities problem is studied, not just simulated
+# ---------------------------------------------------------------------------
+
+def test_study_framework_lenses_and_rubric():
+    from infinity_ae.study_framework import (
+        ExtendedStudy, InformationReading, ResearchProject,
+        AssessmentWorkshop, IndependentWork, LanguageStandards,
+    )
+    f = StudyFramework(
+        subject_id="study-midnight_sun",
+        perspectives=(
+            Perspective("p1", "period_snapshot", "1964 Alberta oil-sands", ("isolation",)),
+            Perspective("p2", "social", "indigenous land relations", ("land_claim",)),
+        ),
+        extended_study=ExtendedStudy(
+            "ext-1", "the sublime across centuries",
+            ("One Thousand and One Nights", "Canterbury Tales"),
+            ("Greek tragedy", "Beckett"), ("Oedipus", "Beowulf"),
+            "interior monologue vs. stream-of-consciousness",
+            "formal + affective criticism",
+        ),
+        information_reading=InformationReading(
+            "ir-1", "the novel", "narrative structure",
+            ("alliteration",), ("metaphor: ice = emotional freeze",),
+            ("whiteout",), "man vs. environment", ("fatalism",), "desolation",
+            "modern alienation parallels",
+        ),
+        research_project=ResearchProject(
+            "rp-1", "How does the novel encode northern identity?",
+            ("the novel text", "author interviews"), "writing workshop",
+            ("cover image",), "isolation", "postmodern reception", ("insight-1",),
+        ),
+        assessment_workshop=AssessmentWorkshop("aw-1", "close-reading practice", ("essay task",), "final report"),
+        independent_work=IndependentWork(
+            "iw-1", ("central claim",), ("narrative structure",),
+            ("integration of sources",), ("expository",), ("inference",),
+        ),
+        language_standards=LanguageStandards(
+            "ls-1", ("standard English",), ("connotation",), ("domain vocab",),
+            ("claim", "grounds", "justification"), "legal register",
+            ("camera angles in film adaptation",), "illustrations signal emphasis",
+        ),
+        rubric=StudyRubric("rub-1", {"multiple_perspectives": 1.0, "extended_study": 0.8, "close_reading": 0.9}, 0.9, "A"),
+    )
+    assert f.lenses_completed() == 7
+    assert f.rubric_overall() == 0.9
+    assert "7" not in f.summary() or "perspective" in f.summary()
+
+
+# ---------------------------------------------------------------------------
+# Adaptation policy: Æ barely hardcodes
+# ---------------------------------------------------------------------------
+
+def test_adaptation_policy_vanishing_ceiling():
+    ledger = HardcodingLedger(AdaptationPolicy(max_hardcoded_fraction=1e-7))
+    ledger.register_total_decision_points(1_000_000)
+    # Zero hardcoded points -> fraction 0, well under the vanishing ceiling.
+    assert ledger.hardcoded_fraction() == 0.0
+    assert ledger.is_within_ceiling() is True
+
+
+def test_adaptation_policy_flags_replaceable_hardcoding():
+    ledger = HardcodingLedger(AdaptationPolicy(max_hardcoded_fraction=1e-7))
+    ledger.register_total_decision_points(1_000_000)
+    # One replaceable hardcoded decision: fraction = 1e-6 > 1e-7 ceiling.
+    rec = ledger.record(
+        site="infinity_ae/stages.py:CraftStageStub",
+        decision="single-guide emitted on cycle 1",
+        reason="baseline demo",
+        category="policy",
+        replaceable_by_data=True,
+    )
+    assert ledger.hardcoded_fraction() == 1e-6
+    assert ledger.is_within_ceiling() is False
+    violations = ledger.violations()
+    assert any(v.record_id == rec.record_id for v in violations)
+
+
 def main():
     print("\ninfinity_ae (Python reference contract) tests\n")
     check("role contract defaults match confirmed settings", test_role_contract_defaults_match_confirmed_settings)
@@ -1667,6 +1842,13 @@ def main():
     check("partner propose work and review", test_partner_propose_work_and_review)
     check("manufacture proposal never auto-approved", test_manufacture_proposal_never_auto_approved)
     check("partner audit trail records events", test_partner_audit_trail_records_events)
+    check("domain profiles cover all fields", test_domain_profiles_cover_all_fields)
+    check("domain settlement style differs by discipline", test_domain_settlement_style_differs_by_discipline)
+    check("quality verifier blocks overclaim", test_quality_verifier_blocks_overclaim)
+    check("quality verifier passes clean work", test_quality_verifier_passes_clean_work)
+    check("study framework lenses and rubric", test_study_framework_lenses_and_rubric)
+    check("adaptation policy vanishing ceiling", test_adaptation_policy_vanishing_ceiling)
+    check("adaptation policy flags replaceable hardcoding", test_adaptation_policy_flags_replaceable_hardcoding)
     print("\n" + str(PASS) + " passed, " + str(FAIL) + " failed.")
     sys.exit(1 if FAIL else 0)
 
