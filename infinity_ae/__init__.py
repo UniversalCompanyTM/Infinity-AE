@@ -186,6 +186,29 @@ from .study_framework import (
     StudyFramework,
 )
 from .adaptation_policy import HardcodingRecord, AdaptationPolicy, HardcodingLedger
+from .cognition import CognitiveAssessment, CognitionEngine
+from .vision_sim import (
+    SimulatedFuture,
+    SimulationBatch,
+    SimulationEngine,
+    VisionSimulationEngine,
+)
+from .midframe import (
+    MidframeAction,
+    Midframe,
+    Sentinel,
+    Vigil,
+    Oversight,
+    Assist,
+    Aide,
+    MidframePool,
+)
+from .matter_bridge import (
+    ManufacturingInstruction,
+    BridgeRecord,
+    MatterBridge,
+    EXACT_PHRASE,
+)
 from .core import AERunResult, InfinityAECore
 from .completeness import (
     SubsystemHealth,
@@ -376,6 +399,28 @@ __all__ = [
     "SubsystemHealth",
     "CompletenessReport",
     "SystemCompletenessAudit",
+    # cognition (White Vision-style analytical brain)
+    "CognitiveAssessment",
+    "CognitionEngine",
+    # vision simulation (thousands of seeded sims, pick best)
+    "SimulatedFuture",
+    "SimulationBatch",
+    "SimulationEngine",
+    "VisionSimulationEngine",
+    # midframe support systems (original, copyright-safe)
+    "MidframeAction",
+    "Midframe",
+    "Sentinel",
+    "Vigil",
+    "Oversight",
+    "Assist",
+    "Aide",
+    "MidframePool",
+    # matter bridge (Tron: Ares-inspired digital-to-physical interface)
+    "ManufacturingInstruction",
+    "BridgeRecord",
+    "MatterBridge",
+    "EXACT_PHRASE",
     # access levels
     "ACCESS_PUBLIC",
     "ACCESS_RESTRICTED",

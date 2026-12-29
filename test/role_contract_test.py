@@ -43,6 +43,8 @@ from infinity_ae.claim_graph import (AssumptionEdge, ClaimGraph,  # noqa: E402
                                      ClaimNode)
 from infinity_ae.counterfactual import (CounterfactualEngine,  # noqa: E402
                                         CounterfactualResult)
+from infinity_ae.cognition import (CognitiveAssessment,  # noqa: E402
+                                   CognitionEngine)
 from infinity_ae.core import AERunResult, InfinityAECore  # noqa: E402
 from infinity_ae.completeness import (CompletenessReport,  # noqa: E402
                                       SubsystemHealth,
@@ -68,6 +70,12 @@ from infinity_ae.interaction_portal import (HumanContribution,  # noqa: E402
 from infinity_ae.invention_ledger import (InventionCharge,  # noqa: E402
                                           InventionLedger, InventionRecord)
 from infinity_ae.inventory import Resource, ResourceInventory  # noqa: E402
+from infinity_ae.midframe import (MidframeAction,  # noqa: E402
+                                  Midframe, Sentinel, Vigil, Oversight,
+                                  Assist, Aide, MidframePool)
+from infinity_ae.matter_bridge import (ManufacturingInstruction,  # noqa: E402
+                                       BridgeRecord, MatterBridge,
+                                       EXACT_PHRASE)
 from infinity_ae.oracle_calibration import (  # noqa: E402
     OracleCalibrationRecord, OracleCalibrationRegistry,
     default_stub_calibration)
@@ -111,6 +119,9 @@ from infinity_ae.stages import (CraftStageStub,  # noqa: E402
 from infinity_ae.study_framework import (ExtendedStudy,  # noqa: E402
                                          Perspective, StudyFramework,
                                          StudyRubric)
+from infinity_ae.vision_sim import (SimulatedFuture,  # noqa: E402
+                                    SimulationBatch, SimulationEngine,
+                                    VisionSimulationEngine)
 
 PASS = 0
 FAIL = 0
@@ -1781,6 +1792,179 @@ def test_completeness_flags_missing_hard_laws():
     assert report.healthy is True
 
 
+# ---------------------------------------------------------------------------
+# Cognition: White Vision-style analytical brain
+# ---------------------------------------------------------------------------
+
+class SimpleEngine:
+    """A deterministic seeded simulation engine for testing."""
+
+    def simulate(self, candidate_id: str, seed: int) -> SimulatedFuture:
+        return SimulatedFuture(
+            future_id=f"f-{seed}",
+            seed=seed,
+            candidate_id=candidate_id,
+            predicted_outcome={"x": float(seed % 100) / 100.0},
+            uncertainty={"x": 0.1},
+            expected_value=float(seed % 100) / 100.0,
+            confidence=0.8,
+            viability=seed % 3 == 0,
+            failure_mode=None if seed % 3 == 0 else "fail",
+        )
+
+
+def test_cognition_assess_oracle_verified():
+    cog = CognitionEngine()
+    a = cog.assess(
+        subject_id="sub-1",
+        claim="theorem proven",
+        evidence_tier="oracle_verified",
+        evidence_count=10,
+        replication_count=5,
+        contradiction_count=0,
+    )
+    assert a.cognitive_tier == "oracle_verified"
+    assert a.confidence >= 0.8
+    assert a.recommendation == "proceed"
+
+
+def test_cognition_blocks_contradiction():
+    cog = CognitionEngine()
+    a = cog.assess(
+        subject_id="sub-2",
+        claim="conflicting result",
+        evidence_tier="simulated",
+        evidence_count=5,
+        replication_count=3,
+        contradiction_count=2,
+    )
+    assert a.recommendation == "refute"
+    assert len(a.contradictions) == 2
+
+
+def test_cognition_synthesis_is_hypothesis_only():
+    cog = CognitionEngine()
+    s = cog.synthesize_across_domains(
+        domain_a="materials",
+        insight_a="lightweight lattice",
+        domain_b="medicine",
+        insight_b="bone scaffold",
+        analogy_strength=0.7,
+    )
+    assert s["status"] == "hypothesis_only"
+    assert s["requires_external_validation"] is True
+
+
+def test_cognition_epistemic_tag_honest():
+    cog = CognitionEngine()
+    t = cog.epistemic_tag(subject_id="s", tier="simulated", uncertainty=0.3)
+    assert t["claims_field_proven"] is False
+    assert t["honest"] is True
+
+
+def test_vision_sim_population():
+    eng = VisionSimulationEngine(population_size=50, selection_pressure=0.8)
+    batch = eng.run_population(
+        candidate_id="cand-1", engine=SimpleEngine(), seed_base=0
+    )
+    assert batch.total_count == 50
+    assert batch.viable_count > 0
+    assert batch.best_future is not None
+    assert batch.mean_expected_value >= 0.0
+
+
+def test_vision_sim_select_best():
+    eng = VisionSimulationEngine(population_size=10)
+    batch = eng.run_population(
+        candidate_id="cand-1",
+        engine=SimpleEngine(),
+        seed_base=0,
+    )
+    best = eng.select_best("cand-1")
+    assert best is not None
+    assert batch.best_future == best
+
+
+def test_midframe_pool_dispatches():
+    pool = MidframePool()
+    actions = pool.dispatch_all(
+        context={"current_stage": "craft", "status": "running"}
+    )
+    names = {a.midframe for a in actions}
+    assert names == {"Sentinel", "Vigil", "Oversight", "Assist", "Aide"}
+    # Assist plans physical actuation → always requires human.
+    # All others do not require human when there are no alerts.
+    assist_actions = [a for a in actions if a.midframe == "Assist"]
+    non_assist = [a for a in actions if a.midframe != "Assist"]
+    assert all(a.requires_human is True for a in assist_actions)
+    assert all(a.requires_human is False for a in non_assist)
+
+
+def test_midframe_oversight_freezes_on_dual_use():
+    pool = MidframePool()
+    action = pool.dispatch(
+        "Oversight",
+        context={"dual_use_flagged": True, "red_line_touched": False},
+    )
+    assert action.result["decision"] == "freeze_pending_human_review"
+    assert action.requires_human is True
+
+
+def test_matter_bridge_emits_only_gate_cleared():
+    bridge = MatterBridge()
+    instr = bridge.prepare_instruction(
+        design_id="des-1",
+        confidence_tier="oracle_verified",
+        dual_use_cleared=True,
+        oracle_verified=True,
+        materials=("titanium", "polymer"),
+        steps=("mill", "anneal", "inspect"),
+        quality_checks=("dimension", "strength"),
+        failure_modes=("warp", "crack"),
+        evidence_provenance={"oracle": "lean4", "tier": 3},
+    )
+    # Without authorization phrase, emit fails.
+    try:
+        bridge.emit(instr.instruction_id, authorized_by="H", authorization_phrase="nope")
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("wrong phrase must be rejected")
+    # With correct phrase, emission succeeds.
+    emitted = bridge.emit(
+        instr.instruction_id,
+        authorized_by="Dr. Lead",
+        authorization_phrase="I authorize this bounded research step",
+    )
+    assert emitted.emitted is True
+    assert emitted.authorized_by == "Dr. Lead"
+
+
+def test_matter_bridge_blocks_dual_use():
+    bridge = MatterBridge()
+    instr = bridge.prepare_instruction(
+        design_id="des-2",
+        confidence_tier="stress_tested",
+        dual_use_cleared=False,
+        oracle_verified=False,
+        materials=("x",),
+        steps=("y",),
+        quality_checks=("z",),
+        failure_modes=("w",),
+        evidence_provenance={},
+    )
+    try:
+        bridge.emit(
+            instr.instruction_id,
+            authorized_by="H",
+            authorization_phrase="I authorize this bounded research step",
+        )
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("not gate-cleared must be rejected")
+
+
 def main():
     print("\ninfinity_ae (Python reference contract) tests\n")
     check("role contract defaults match confirmed settings", test_role_contract_defaults_match_confirmed_settings)
@@ -1862,6 +2046,16 @@ def main():
     check("core rejects impossible target", test_core_rejects_impossible_target)
     check("completeness audit reports healthy system", test_completeness_audit_reports_healthy_system)
     check("completeness flags missing hard laws", test_completeness_flags_missing_hard_laws)
+    check("cognition assess oracle verified", test_cognition_assess_oracle_verified)
+    check("cognition blocks contradiction", test_cognition_blocks_contradiction)
+    check("cognition synthesis is hypothesis only", test_cognition_synthesis_is_hypothesis_only)
+    check("cognition epistemic tag honest", test_cognition_epistemic_tag_honest)
+    check("vision sim population", test_vision_sim_population)
+    check("vision sim select best", test_vision_sim_select_best)
+    check("midframe pool dispatches", test_midframe_pool_dispatches)
+    check("midframe oversight freezes on dual use", test_midframe_oversight_freezes_on_dual_use)
+    check("matter bridge emits only gate cleared", test_matter_bridge_emits_only_gate_cleared)
+    check("matter bridge blocks dual use", test_matter_bridge_blocks_dual_use)
     print("\n" + str(PASS) + " passed, " + str(FAIL) + " failed.")
     sys.exit(1 if FAIL else 0)
 
