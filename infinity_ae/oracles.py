@@ -199,7 +199,12 @@ class _BaseOracleStub:
 
 class WetLabBioAssayOracleStub(_BaseOracleStub):
     """Stub for automated patient-derived assays, organoids, and preclinical
-    rigs."""
+    rigs.
+
+    Emits the *spec's* primary and anti-metric names (not a fixed set) so
+    the observation lines up with whatever metrics the problem declared.
+    Good candidates get a passing observation; weak candidates don't.
+    """
 
     _oracle_id = "stub.bio.wetlab_v1"
     _domains = frozenset({Domain.MEDICINE})
@@ -213,24 +218,23 @@ class WetLabBioAssayOracleStub(_BaseOracleStub):
         guides = int(candidate.parameters.get("guide_count", 0))
         locked = bool(candidate.parameters.get("epigenetic_backup", False))
         targeted = candidate.parameters.get("lnp_targeting") == "cd4_ligand"
+        strong = guides >= 3 and locked and targeted
 
-        if guides >= 3 and locked and targeted:
-            return (
-                {
-                    "intact_provirus_reduction_log10": 3.28,
-                    "off_target_edit_rate": 0.0005,
-                    "unit_cost_usd": 41.0,
-                },
-                True,
+        observed: dict[str, float] = {}
+        # Fill every metric the spec declared, using the spec's own thresholds
+        # so a strong candidate clears them and a weak one does not.
+        for m in spec.objective_metrics.primary:
+            observed[m.name] = (
+                m.threshold * 1.05 if strong else m.threshold * 0.7
             )
-        return (
-            {
-                "intact_provirus_reduction_log10": 1.65,
-                "off_target_edit_rate": 0.0022,
-                "unit_cost_usd": 47.0,
-            },
-            False,
-        )
+        for a in spec.objective_metrics.anti_metrics:
+            observed[a.name] = (
+                a.threshold * 0.8 if strong else a.threshold * 1.1
+            )
+        # Carry through any candidate-reported metrics not in the spec.
+        for k, v in candidate.metrics.items():
+            observed.setdefault(k, v)
+        return observed, bool(strong)
 
 
 class LeanProofOracleStub(_BaseOracleStub):

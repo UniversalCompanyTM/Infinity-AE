@@ -186,6 +186,12 @@ from .study_framework import (
     StudyFramework,
 )
 from .adaptation_policy import HardcodingRecord, AdaptationPolicy, HardcodingLedger
+from .core import AERunResult, InfinityAECore
+from .completeness import (
+    SubsystemHealth,
+    CompletenessReport,
+    SystemCompletenessAudit,
+)
 
 __all__ = [
     # schemas
@@ -363,6 +369,13 @@ __all__ = [
     "HardcodingRecord",
     "AdaptationPolicy",
     "HardcodingLedger",
+    # Æ facade (the composed excellence engine)
+    "AERunResult",
+    "InfinityAECore",
+    # completeness self-audit
+    "SubsystemHealth",
+    "CompletenessReport",
+    "SystemCompletenessAudit",
     # access levels
     "ACCESS_PUBLIC",
     "ACCESS_RESTRICTED",
