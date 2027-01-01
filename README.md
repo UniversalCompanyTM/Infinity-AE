@@ -673,9 +673,11 @@ node cli.js cycle medicine 0      # 8-stage closed-loop cycle + six-section doss
 node cli.js contract             # print the stamped role contract (engine/human mandate, authority matrix, red lines)
 node cli.js docs
 npm test                         # invariants + taxonomy + craft/infrastructure + simulation + universal + excellence-cycle + role-contract tests
-python test/role_contract_test.py  # Role contract schema + JS<->Python hash cross-check
+python test/role_contract_test.py  # Role contract schema + JS<->Python FNV-1a hash cross-check
 python -m infinity_ae.run_demo   # 2-cycle in-silico demo (HIV-1); stub receipts never promote a tier
 python -c "import infinity_ae; print(len(infinity_ae.__all__), 'exports')"  # full package surface
+python -m infinity_ae.live_server --port 8765   # live browser console at http://127.0.0.1:8765
+python test/integration_test.py  # full integration self-test across all 17 domains
 ```
 
 ## Repository layout

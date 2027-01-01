@@ -215,23 +215,20 @@ class WetLabBioAssayOracleStub(_BaseOracleStub):
         candidate: CandidateRecord,
         tier: OracleTier,
     ) -> tuple[dict[str, float], bool]:
-        guides = int(candidate.parameters.get("guide_count", 0))
-        locked = bool(candidate.parameters.get("epigenetic_backup", False))
-        targeted = candidate.parameters.get("lnp_targeting") == "cd4_ligand"
-        strong = guides >= 3 and locked and targeted
+        """Data-driven dry-run stub: emits the *spec's* metric names and
+        judges strength by whether the candidate's own simulated metrics
+        cleared the signed thresholds. No project-specific parameter names.
+        """
+        predicted = {**candidate.metrics, **candidate.anti_metrics}
+        checks = spec.objective_metrics.evaluate_all(predicted)
+        strong = bool(checks) and all(checks.values())
 
         observed: dict[str, float] = {}
-        # Fill every metric the spec declared, using the spec's own thresholds
-        # so a strong candidate clears them and a weak one does not.
-        for m in spec.objective_metrics.primary:
-            observed[m.name] = (
-                m.threshold * 1.05 if strong else m.threshold * 0.7
-            )
-        for a in spec.objective_metrics.anti_metrics:
-            observed[a.name] = (
-                a.threshold * 0.8 if strong else a.threshold * 1.1
-            )
-        # Carry through any candidate-reported metrics not in the spec.
+        for m in (*spec.objective_metrics.primary, *spec.objective_metrics.anti_metrics):
+            if m.direction.value == "gte":
+                observed[m.name] = round(m.threshold * (1.05 if strong else 0.7), 6)
+            else:
+                observed[m.name] = round(m.threshold * (0.8 if strong else 1.1), 6)
         for k, v in candidate.metrics.items():
             observed.setdefault(k, v)
         return observed, bool(strong)

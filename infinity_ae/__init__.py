@@ -215,6 +215,14 @@ from .completeness import (
     CompletenessReport,
     SystemCompletenessAudit,
 )
+from .live import AEvent, EventBus, json_lines_writer, terminal_printer
+from .live_server import LiveServerState
+from .adaptive_stages import (
+    AdaptiveCraftStage,
+    AdaptiveSimulateStage,
+    AdaptiveFalsifyStage,
+    AdaptiveLearnStage,
+)
 
 __all__ = [
     # schemas
@@ -421,6 +429,16 @@ __all__ = [
     "BridgeRecord",
     "MatterBridge",
     "EXACT_PHRASE",
+    # real-time observability + adaptive stages
+    "AEvent",
+    "EventBus",
+    "json_lines_writer",
+    "terminal_printer",
+    "LiveServerState",
+    "AdaptiveCraftStage",
+    "AdaptiveSimulateStage",
+    "AdaptiveFalsifyStage",
+    "AdaptiveLearnStage",
     # access levels
     "ACCESS_PUBLIC",
     "ACCESS_RESTRICTED",

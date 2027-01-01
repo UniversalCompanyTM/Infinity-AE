@@ -93,6 +93,13 @@ from .persistent_state import PersistentStateStore
 from .calibration_tracker import CalibrationTracker
 from .dashboard import build_dashboard
 from .claim_graph import ClaimGraph
+from .live import EventBus
+from .adaptive_stages import (
+    AdaptiveCraftStage,
+    AdaptiveSimulateStage,
+    AdaptiveFalsifyStage,
+    AdaptiveLearnStage,
+)
 
 
 @dataclass
@@ -132,7 +139,11 @@ class InfinityAECore:
         instrument_id: str | None = None,
         human_safety_signoff: bool = False,
         calibration_tracker: CalibrationTracker | None = None,
+        event_bus: EventBus | None = None,
+        adaptive: bool = True,
     ) -> None:
+        self.adaptive = adaptive
+        self.event_bus = event_bus or EventBus()
         self.role_contract = role_contract or RoleContract(
             operating_tier=OperatingTier.SANDBOXED_CODE_AND_SIM
         )
@@ -149,6 +160,10 @@ class InfinityAECore:
         self.claims = ClaimGraph()
         self._default_instrument_id = instrument_id
         self._human_signoff = human_safety_signoff
+
+    def _emit(self, run_id: str, kind: str, message: str, **data: Any) -> None:
+        """Emit a real-time event. Never raises into the engine."""
+        self.event_bus.emit(run_id=run_id, kind=kind, message=message, data=data)
 
     # ------------------------------------------------------------------
     # Problem construction helpers (data-driven, not hardcoded)
@@ -195,7 +210,10 @@ class InfinityAECore:
                 tuple(problem.get("hidden", ())),
                 tuple(problem.get("scale", ("",))),
             ),
-            action_space=ActionSpace(tuple(problem.get("actions", ("general",)))),
+            action_space=ActionSpace(
+                tuple(problem.get("actions", profile.characteristic_problems[:4] or ("baseline",))),
+                problem.get("hybrid_composability", True),
+            ),
             hard_constraints=HardConstraints(
                 dict(problem.get("safety_floor", {})),
                 problem.get("unit_cost_ceiling", 100.0),
@@ -242,6 +260,13 @@ class InfinityAECore:
         )
         triage_outcome = self.before_frame.run(triage_ctx)
         triage_decision = triage_outcome.triage_decision
+        self._emit(
+            run_id,
+            "triage",
+            f"Before-Frame triage: {triage_decision} — {triage_outcome.reason}",
+            decision=triage_decision,
+            reason=triage_outcome.reason,
+        )
         if triage_decision == "reject":
             # Æ does not spend budget on an infeasible target.
             controller = _halted_controller(run_id, RunStatus.HALTED_INFEASIBLE)
@@ -308,19 +333,81 @@ class InfinityAECore:
             oracle_registry=oracle_registry,
             frame_stage=FrameStageDefault(human_approved=True),
             survey_stage=SurveyStageStub(),
-            craft_stage=CraftStageStub(),
-            simulate_stage=SimulateStageStub(),
-            falsify_stage=FalsifyStageStub(),
+            craft_stage=AdaptiveCraftStage() if self.adaptive else CraftStageStub(),
+            simulate_stage=AdaptiveSimulateStage() if self.adaptive else SimulateStageStub(),
+            falsify_stage=AdaptiveFalsifyStage() if self.adaptive else FalsifyStageStub(),
             verify_stage=VerifyStageDefault(),
-            learn_stage=LearnStageStub(),
+            learn_stage=AdaptiveLearnStage() if self.adaptive else LearnStageStub(),
             report_stage=ReportStageDefault(),
             population_scale=PopulationScale.CONFIGURABLE_SLICE,
             target_oracle_tier=OracleTier.TIER_1,
             human_safety_signoff=self._human_signoff,
         )
 
-        # 3. RUN THE LOOP
-        status = router.run(max_steps=problem.get("max_steps", 60))
+        # 3. RUN THE LOOP (live-stepping: emit an event after every stage)
+        self._emit(
+            run_id,
+            "run_started",
+            f"Æ began work on '{spec.id}' in {domain.value}",
+            problem_id=spec.id,
+            domain=domain.value,
+            profile=profile.purpose,
+            oracle_character=profile.oracle_character,
+            budget=controller.budget.remaining_compute_units,
+            max_cycles=controller.budget.max_cycles,
+        )
+        max_steps = problem.get("max_steps", 60)
+        for _ in range(max_steps):
+            stage_before = controller.current_stage
+            cycle_before = controller.cycle_index
+            cands_before = tuple(c.candidate_id for c in controller.evidence_ledger.active_candidates)
+            neg_before = len(controller.evidence_ledger.negative_archive.entries)
+            status = router.step()
+            self._emit(
+                run_id,
+                "stage",
+                f"[cycle {cycle_before}] {stage_before.value} -> {controller.current_stage.value}",
+                cycle=cycle_before,
+                stage=stage_before.value,
+                next_stage=controller.current_stage.value,
+                status=status.value,
+                compute_left=controller.budget.remaining_compute_units,
+                oracle_batches_left=controller.budget.remaining_oracle_batches,
+                active_candidates=tuple(c.candidate_id for c in controller.evidence_ledger.active_candidates),
+                negative_archive_size=len(controller.evidence_ledger.negative_archive.entries),
+                confidence_tier=controller.confidence_tier.value,
+            )
+            cands_after = tuple(c.candidate_id for c in controller.evidence_ledger.active_candidates)
+            if cands_after != cands_before and cands_after:
+                self._emit(
+                    run_id,
+                    "candidates",
+                    f"Active candidates: {', '.join(cands_after)}",
+                    cycle=cycle_before,
+                    candidates=cands_after,
+                    metrics={
+                        c.candidate_id: dict(c.metrics)
+                        for c in controller.evidence_ledger.active_candidates
+                    },
+                )
+            neg_after = len(controller.evidence_ledger.negative_archive.entries)
+            if neg_after > neg_before:
+                latest = controller.evidence_ledger.negative_archive.entries[-1]
+                self._emit(
+                    run_id,
+                    "negative",
+                    f"KILLED {latest.candidate_id} at {latest.killed_at_stage.value}: {latest.failure_mode}",
+                    cycle=cycle_before,
+                    candidate_id=latest.candidate_id,
+                    stage=latest.killed_at_stage.value,
+                    failure_mode=latest.failure_mode,
+                    boundary_condition=latest.boundary_condition,
+                )
+            if status != RunStatus.RUNNING:
+                break
+        else:
+            controller.status = RunStatus.HALTED_BUDGET
+            status = controller.status
 
         # 4. QUALITY GATE (coded verifier, not just human)
         passing = tuple(controller.evidence_ledger.active_candidates)
@@ -344,6 +431,15 @@ class InfinityAECore:
         }
         report = self.quality.verify(spec.id, quality_subject)
         quality_blocked = not self.quality.advances(report)
+        self._emit(
+            run_id,
+            "quality",
+            f"Quality gate: grade {report.grade} ({'BLOCKED' if quality_blocked else 'passed'})",
+            grade=report.grade,
+            scores=dict(report.scores),
+            failures=list(report.failures),
+            blocked=quality_blocked,
+        )
 
         # 5. INSTRUMENT BRIDGE (only if the domain has a usable instrument)
         bridge_used = False
@@ -360,6 +456,17 @@ class InfinityAECore:
             rec = self.bridge.bridge(target, obs, passed_thresholds=True)
             bridge_used = True
             bridge_promotes = self.bridge.can_promote(obs)
+            self._emit(
+                run_id,
+                "instrument_bridge",
+                f"Instrument {obs.instrument_id}: residual={rec.residual_error}, "
+                f"emulated={obs.is_emulated}, promotes={bridge_promotes}",
+                instrument_id=obs.instrument_id,
+                is_emulated=obs.is_emulated,
+                residual_error=rec.residual_error,
+                receipt_signature=rec.receipt_signature,
+                promotes=bridge_promotes,
+            )
 
         # 6. DEBATE (multi-judge confirmation)
         judges = (
@@ -384,6 +491,17 @@ class InfinityAECore:
             judge_positions=judges,
         )
         debate_consensus = round_obj.consensus
+        self._emit(
+            run_id,
+            "debate",
+            f"Multi-judge debate: {debate_consensus} — {round_obj.summary}",
+            consensus=debate_consensus,
+            summary=round_obj.summary,
+            judges=[
+                {"id": p.judge_id, "type": p.judge_type, "position": p.position}
+                for p in round_obj.positions
+            ],
+        )
 
         # 7. ARCHIVE (tiered data store)
         archived_at = None
@@ -430,6 +548,20 @@ class InfinityAECore:
         dashboard_line = dash.summary_line()
 
         dossier_json = to_json(router.latest_dossier) if router.latest_dossier else "{}"
+
+        self._emit(
+            run_id,
+            "run_completed",
+            f"Æ finished: {status.value}, tier={controller.confidence_tier.value}, "
+            f"grade={report.grade}, debate={debate_consensus}",
+            status=status.value,
+            confidence_tier=controller.confidence_tier.value,
+            quality_grade=report.grade,
+            debate_consensus=debate_consensus,
+            negative_archive_size=len(controller.evidence_ledger.negative_archive.entries),
+            archived_at=archived_at,
+            presentation_id=presentation_id,
+        )
 
         return AERunResult(
             run_id=run_id,

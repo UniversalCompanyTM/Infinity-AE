@@ -148,9 +148,14 @@ class CalibrationTracker:
         return round(abs(mean_pred - actual_rate), 6)
 
     def needs_recalibration(
-        self, domain: Optional[str] = None
+        self, domain: Optional[str] = None, min_samples: int = 5
     ) -> bool:
-        """True if Brier > 0.25 or calibration gap > 0.15 for the domain."""
+        """True if Brier > 0.25 or calibration gap > 0.15 for the domain,
+        but only once at least `min_samples` outcomes have been recorded.
+        A single fresh run is not evidence of miscalibration.
+        """
+        if self.record_count(domain) < min_samples:
+            return False
         brier = self.brier_score(domain)
         gap = self.confidence_calibration_gap(domain)
         return brier > 0.25 or gap > 0.15
