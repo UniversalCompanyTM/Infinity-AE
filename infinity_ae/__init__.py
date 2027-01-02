@@ -223,6 +223,7 @@ from .adaptive_stages import (
     AdaptiveFalsifyStage,
     AdaptiveLearnStage,
 )
+from .self_review import DIRECTIVE, SelfReviewOutput, SelfReviewProtocol, render_report
 
 __all__ = [
     # schemas
@@ -439,6 +440,11 @@ __all__ = [
     "AdaptiveSimulateStage",
     "AdaptiveFalsifyStage",
     "AdaptiveLearnStage",
+    # self-review protocol
+    "DIRECTIVE",
+    "SelfReviewOutput",
+    "SelfReviewProtocol",
+    "render_report",
     # access levels
     "ACCESS_PUBLIC",
     "ACCESS_RESTRICTED",
